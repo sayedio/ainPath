@@ -26,8 +26,22 @@ export function useCase(id: string) {
   }, [id]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    getCase(id).then((c) => {
+      if (active) {
+        setData(c);
+        setError(null);
+      }
+    }).catch((e: unknown) => {
+      if (active) {
+        setError(e instanceof Error ? e.message : "error");
+        setData(null);
+      }
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [id]);
 
   return { data, setData, error, loading, refresh };
 }

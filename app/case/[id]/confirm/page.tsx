@@ -92,12 +92,9 @@ function FactRow({
   onValue: (key: FactKey, value: string) => void;
   onPickAlt: () => void;
 }) {
-  const [draft, setDraft] = useState(f.value);
+  const [edit, setEdit] = useState({ source: f.value, value: f.value });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setDraft(f.value);
-  }, [f.value, f.key]);
+  const draft = edit.source === f.value ? edit.value : f.value;
 
   useEffect(() => {
     return () => {
@@ -106,7 +103,7 @@ function FactRow({
   }, []);
 
   function onChange(value: string) {
-    setDraft(value);
+    setEdit({ source: f.value, value });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => onValue(f.key, value), 400);
   }
