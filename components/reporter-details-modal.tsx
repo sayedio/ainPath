@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,24 +29,29 @@ export function ReporterDetailsModal({
   onOpenChange: (open: boolean) => void;
   onSubmit: (details: ReporterDetails) => Promise<void> | void;
 }) {
+  if (!open) return null;
+  return <ReporterDetailsForm initial={initial} busy={busy} onOpenChange={onOpenChange} onSubmit={onSubmit} />;
+}
+
+function ReporterDetailsForm({
+  initial,
+  busy,
+  onOpenChange,
+  onSubmit,
+}: {
+  initial?: ReporterDetails | null;
+  busy?: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (details: ReporterDetails) => Promise<void> | void;
+}) {
   const { t } = useI18n();
   const E = t.export;
-  const [fullName, setFullName] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [email, setEmail] = useState("");
-  const [address, setAddress] = useState("");
-  const [orderRef, setOrderRef] = useState("");
+  const [fullName, setFullName] = useState(initial?.fullName ?? "");
+  const [mobile, setMobile] = useState(initial?.mobile ?? "");
+  const [email, setEmail] = useState(initial?.email ?? "");
+  const [address, setAddress] = useState(initial?.address ?? "");
+  const [orderRef, setOrderRef] = useState(initial?.orderRef ?? "");
   const [error, setError] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setFullName(initial?.fullName ?? "");
-    setMobile(initial?.mobile ?? "");
-    setEmail(initial?.email ?? "");
-    setAddress(initial?.address ?? "");
-    setOrderRef(initial?.orderRef ?? "");
-    setError(false);
-  }, [open, initial]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +72,7 @@ export function ReporterDetailsModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle className="font-serif text-xl">{E.reporterTitle}</DialogTitle>

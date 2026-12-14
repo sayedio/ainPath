@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Lang } from "@/lib/types";
@@ -24,6 +25,7 @@ type I18nCtx = {
 };
 
 const Ctx = createContext<I18nCtx | null>(null);
+const subscribe = () => () => {};
 
 function writeLang(l: Lang) {
   try {
@@ -60,15 +62,14 @@ export function I18nProvider({
   children: ReactNode;
   initialLang?: Lang;
 }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const browserLang = useSyncExternalStore(subscribe, () => readClientLang(initialLang), () => initialLang);
+  const [selectedLang, setLangState] = useState<Lang | null>(null);
+  const lang = selectedLang ?? browserLang;
 
   // Before paint: align with what the head script / localStorage already chose.
   useLayoutEffect(() => {
-    const next = readClientLang(initialLang);
-    if (next !== lang) setLangState(next);
-    writeLang(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLang]);
+    writeLang(lang);
+  }, [lang]);
 
   // Keep the browser tab title in sync with language.
   useLayoutEffect(() => {

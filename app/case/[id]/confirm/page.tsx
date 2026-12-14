@@ -67,6 +67,8 @@ function FactRow({
   labels,
   statusLabels,
   opt,
+  saving,
+  savingLabel,
   onStatus,
   onValue,
   onPickAlt,
@@ -88,16 +90,15 @@ function FactRow({
   };
   statusLabels: Record<FactStatus, string>;
   opt: Record<string, string>;
+  saving: boolean;
+  savingLabel: string;
   onStatus: (key: FactKey, status: FactStatus) => void;
   onValue: (key: FactKey, value: string) => void;
   onPickAlt: () => void;
 }) {
-  const [draft, setDraft] = useState(f.value);
+  const [edit, setEdit] = useState({ source: f.value, value: f.value });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setDraft(f.value);
-  }, [f.value, f.key]);
+  const draft = edit.source === f.value ? edit.value : f.value;
 
   useEffect(() => {
     return () => {
@@ -106,7 +107,7 @@ function FactRow({
   }, []);
 
   function onChange(value: string) {
-    setDraft(value);
+    setEdit({ source: f.value, value });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => onValue(f.key, value), 400);
   }
@@ -141,6 +142,7 @@ function FactRow({
       <div className="mt-3">
         <Input
           value={draft}
+          disabled={saving}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => {
             if (timer.current) clearTimeout(timer.current);
@@ -158,7 +160,7 @@ function FactRow({
         <div className="mt-3 rounded-lg border border-dashed border-[color-mix(in_oklch,var(--warn)_40%,transparent)] bg-[color-mix(in_oklch,var(--warn)_8%,transparent)] p-3">
           <p className="text-sm font-medium">{labels.conflictTitle}</p>
           <p className="mt-1 text-xs text-muted-foreground">{labels.conflictBody}</p>
-          <Button size="sm" className="mt-2" onClick={onPickAlt}>
+          <Button size="sm" className="mt-2" disabled={saving} onClick={onPickAlt}>
             {labels.use}: {draft}
           </Button>
         </div>
@@ -177,11 +179,13 @@ function FactRow({
             type="button"
             size="sm"
             variant={f.status === st ? "default" : "outline"}
+            disabled={saving}
             onClick={() => onStatus(f.key, st)}
           >
             {label}
           </Button>
         ))}
+        {saving && <BusyInline label={savingLabel} className="text-sm text-muted-foreground" />}
       </div>
 
       {f.evidenceIds.length > 0 && (
@@ -200,6 +204,8 @@ export default function ConfirmPage({ params }: { params: Promise<{ id: string }
   const router = useRouter();
   const { data, setData, loading, error } = useCase(id);
   const [busy, setBusy] = useState(false);
+  const [savingKey, setSavingKey] = useState<FactKey | null>(null);
+  const savingRef = useRef(false);
   const [agentStatus, setAgentStatus] = useState<Record<string, string>>({});
 
   const routeKeys = useMemo(() => {
@@ -214,20 +220,49 @@ export default function ConfirmPage({ params }: { params: Promise<{ id: string }
   }, [data]);
 
   async function setStatus(key: FactKey, status: FactStatus) {
-    const c = await patchCase(id, { facts: [{ key, status }] });
-    setData(c);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSavingKey(key);
+    try {
+      const c = await patchCase(id, { facts: [{ key, status }] });
+      setData(c);
+    } catch {
+      toast.error(t.common.error);
+    } finally {
+      savingRef.current = false;
+      setSavingKey(null);
+    }
   }
 
   async function setValue(key: FactKey, value: string) {
-    const c = await patchCase(id, { facts: [{ key, value, status: "candidate" }] });
-    setData(c);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSavingKey(key);
+    try {
+      const c = await patchCase(id, { facts: [{ key, value, status: "candidate" }] });
+      setData(c);
+    } catch {
+      toast.error(t.common.error);
+    } finally {
+      savingRef.current = false;
+      setSavingKey(null);
+    }
   }
 
   async function pickAlt() {
-    const c = await patchCase(id, {
-      facts: [{ key: "delivery_date_alt", pick: true }],
-    });
-    setData(c);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const key = "delivery_date_alt" as const;
+    setSavingKey(key);
+    try {
+      const c = await patchCase(id, { facts: [{ key, pick: true }] });
+      setData(c);
+    } catch {
+      toast.error(t.common.error);
+    } finally {
+      savingRef.current = false;
+      setSavingKey(null);
+    }
   }
 
   async function run(view: CaseView) {
@@ -298,6 +333,8 @@ export default function ConfirmPage({ params }: { params: Promise<{ id: string }
                 labels={rowLabels}
                 statusLabels={t.status}
                 opt={C.opt}
+                saving={savingKey === f.key}
+                savingLabel={t.common.saving}
                 onStatus={(k, s) => void setStatus(k, s)}
                 onValue={(k, v) => void setValue(k, v)}
                 onPickAlt={() => void pickAlt()}
@@ -320,6 +357,8 @@ export default function ConfirmPage({ params }: { params: Promise<{ id: string }
                 labels={rowLabels}
                 statusLabels={t.status}
                 opt={C.opt}
+                saving={savingKey === f.key}
+                savingLabel={t.common.saving}
                 onStatus={(k, s) => void setStatus(k, s)}
                 onValue={(k, v) => void setValue(k, v)}
                 onPickAlt={() => void pickAlt()}
