@@ -40,7 +40,7 @@ export function Docs({ sample, measured }: { sample: { bn: HomeSample; en: HomeS
     ["built", T("What it is built with", "যা দিয়ে বানানো")],
   ];
   const title = (id: string) => <h2 id={`${id}-t`} className="text-3xl leading-snug sm:text-4xl">{parts.find(([p]) => p === id)![1]}</h2>;
-  const section = "scroll-mt-24 border-t border-border pt-10";
+  const section = "scroll-mt-4 border-t border-border pt-10";
 
   return (
     <div className="flex min-h-full flex-col bg-background">

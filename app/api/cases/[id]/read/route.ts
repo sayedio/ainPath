@@ -17,7 +17,7 @@ export const maxDuration = 60;
  */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    rateLimit(req, "read", 40);
+    rateLimit(req, "read", 90);
     const { id } = await params;
     const c = await requireCase(id);
     requireConsent(c);

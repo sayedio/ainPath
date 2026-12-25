@@ -9,7 +9,7 @@ export const maxDuration = 45;
 /** Turns a short spoken story into text. The sound is not stored, and the buyer checks the words. */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    rateLimit(req, "voice", 12);
+    rateLimit(req, "voice", 40);
     const c = await requireCase((await params).id);
     requireConsent(c);
     const key = process.env.GROQ_API_KEY?.trim();

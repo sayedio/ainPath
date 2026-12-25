@@ -22,7 +22,7 @@ const Meaning = z.object({
  */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    rateLimit(req, "reply", 15);
+    rateLimit(req, "reply", 60);
     const c = await requireCase((await params).id);
     requireConsent(c);
     const form = await formOf(req);

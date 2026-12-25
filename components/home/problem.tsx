@@ -15,7 +15,7 @@ export function Problem() {
     { src: "/samples/rejected.png", at: "50% 22%", alt: T("Return page: rejected, reason given as customer approved a substitute", "রিটার্নের পেজ: বাতিল, কারণ লেখা ক্রেতা অন্য পণ্যে রাজি ছিলেন"), text: T("You asked for a return. They said no.", "ফেরত চাইলেন। ওরা বলল, না।"), tilt: "sm:rotate-2 sm:mt-3" },
   ];
   return (
-    <section id="problem" className="scroll-mt-20 border-b border-border/50">
+    <section id="problem" className="border-b border-border/50">
       <div className="mx-auto max-w-6xl px-5 pt-14 pb-16 sm:px-8 sm:pt-20 sm:pb-24 lg:px-10">
         <div className="relative">
           {/* The thread the pictures hang on: down the side on a phone, across the top on a wide screen */}

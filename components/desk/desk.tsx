@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { rememberCase, useCase, useCaseAction } from "@/hooks/use-case";
 import { formatDateDisplay, toBnDigits } from "@/lib/bn-format";
-import { analyzeCase, createCase, fileUrl, patchCase, recordConsent, swapChat } from "@/lib/client";
+import { analyzeCase, createCase, fileUrl, isCrowded, patchCase, recordConsent, swapChat } from "@/lib/client";
 import { addFiles, closeDesk, dropShot, openDesk, readAgain, replaySample, retryShot, showShot, skipReplay, storyChanged, useDesk, type Shot } from "@/lib/desk-store";
 import { useI18n } from "@/lib/i18n/context";
 import { KIND_LABEL } from "@/lib/labels";
@@ -103,8 +103,10 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
       if (!id) setMade(target);
       consent?.done(target);
       setConsent(null);
-    } catch {
-      toast.error(T("Could not start. Check your internet and try again.", "শুরু করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+    } catch (e) {
+      toast.error(isCrowded(e)
+        ? T("Many people are starting at once. Wait a moment and tap again.", "এখন অনেকে একসঙ্গে শুরু করছেন। একটু পরে আবার চাপুন।")
+        : T("Could not start. Check your internet and try again.", "শুরু করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
     }
   }
 
@@ -293,7 +295,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
 
       <div className="mt-5 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12">
         {/* The picture */}
-        <div ref={stageRef} className="scroll-mt-20 self-start lg:sticky lg:top-24">
+        <div ref={stageRef} className="scroll-mt-2 self-start lg:sticky lg:top-24">
           {current && (
             <>
               {current.image && current.url ? (
@@ -360,7 +362,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
                   <motion.div
                     ref={questionRef}
                     id="question"
-                    className="scroll-mt-24 overflow-hidden"
+                    className="scroll-mt-6 overflow-hidden"
                     initial={still ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={still ? { opacity: 0 } : { opacity: 0, height: 0 }}

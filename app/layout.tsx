@@ -55,7 +55,9 @@ const hindStrong = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "AinPath",
+  title: { default: "আইনপথ · AinPath", template: "%s · AinPath" },
+  openGraph: { siteName: "AinPath", type: "website", locale: "bn_BD", title: "ভুল পণ্য পেয়েছেন? এখন কী করবেন, দেখে নিন।", description: "স্ক্রিনশট দিন। এআই পড়ে মিলিয়ে দেখে, আর পরের ধাপ ও পাঠানোর মতো চিঠি তৈরি করে।" },
+  twitter: { card: "summary_large_image" },
   description:
     "Wrong item delivered? Know exactly what to do next, with proof. ভুল পণ্য পেয়েছেন? জানুন এখন ঠিক কী করবেন।",
   applicationName: "AinPath",

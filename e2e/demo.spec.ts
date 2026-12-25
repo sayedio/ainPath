@@ -117,6 +117,7 @@ test("result: a question that was skipped can still be answered from there", asy
   await page.getByRole("link", { name: "Answer now" }).click();
   await expect(heading(page, "Where did you buy it?")).toBeInViewport();
   await page.getByRole("button", { name: "Daraz", exact: true }).click();
+  await expect(heading(page, "Where did you buy it?")).toHaveCount(0);
   await skipQuestions(page);
   await page.getByRole("button", { name: "That’s right, show me what to do" }).click();
   await page.waitForURL(/\/roadmap/);
@@ -341,3 +342,36 @@ for (const lang of ["bn", "en"] as const)
     }
     expect(errors).toEqual([]);
   });
+
+test("a page that fails says so in plain words, and opens again", async ({ page }) => {
+  let broken = true;
+  await page.route(/\/api\/cases\/[a-f0-9]+$/, async (route) => {
+    if (!broken) return route.continue();
+    const answer = await route.fetch();
+    const data = await answer.json();
+    data.roadmap.steps = 7;
+    await route.fulfill({ response: answer, json: data });
+  });
+  await solved(page, "daraz", "roadmap");
+  await expect(heading(page, "This page got stuck")).toBeVisible();
+  broken = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Do this now")).toBeVisible();
+});
+
+test("case pages stay out of search engines, and a shared link has a preview card", async ({ request }) => {
+  const { id } = await (await request.post("/api/cases", { data: { lang: "bn", fixture: "daraz", variant: "address" } })).json();
+  const own = await (await request.get(`/case/${id}/desk`)).text();
+  expect(own).toContain('<meta name="robots" content="noindex, nofollow"/>');
+  const home = await (await request.get("/")).text();
+  expect(home).not.toContain("noindex");
+  const card = home.match(/property="og:image" content="[^"]*?(\/opengraph-image[^"]*)"/)?.[1];
+  expect((await request.get(card!)).headers()["content-type"]).toBe("image/png");
+});
+
+test("a crowded server is not blamed on the visitor's internet", async ({ page }) => {
+  await page.route("**/api/cases", (route) => route.fulfill({ status: 429, json: { error: "too-many-requests" } }));
+  await page.goto("/demo");
+  await page.getByRole("button", { name: /Daraz/ }).first().click();
+  await expect(page.getByText("Many people are starting at once.")).toBeVisible();
+});

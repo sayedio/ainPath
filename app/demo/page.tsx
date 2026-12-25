@@ -2,6 +2,9 @@ import { Desk } from "@/components/desk/desk";
 import { Samples } from "@/components/samples";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { titled } from "@/lib/page-title";
+
+export const generateMetadata = titled("Start", "শুরু করুন");
 
 /** /demo shows the made-up cases. /demo?own=1 is where a buyer starts with their own pictures. */
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ own?: string }> }) {

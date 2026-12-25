@@ -7,7 +7,7 @@ export const maxDuration = 45;
 /** The language model reads the story and every file together. The buyer may answer questions meanwhile. */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    rateLimit(req, "intake", 30);
+    rateLimit(req, "intake", 90);
     const { id } = await params;
     const c = await requireCase(id);
     if (c.consent?.withdrawnAt) requireConsent(c);

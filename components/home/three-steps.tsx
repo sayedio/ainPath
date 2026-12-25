@@ -18,7 +18,7 @@ export function ThreeSteps() {
     [T("Copy and send", "কপি করে পাঠান"), T("One thing to do now, with the words already written. You send it yourself.", "এখন করার মতো একটা কাজ, লেখাটাও তৈরি। পাঠাবেন আপনি নিজে।")],
   ];
   return (
-    <section id="how" aria-labelledby="how-title" className="scroll-mt-16 border-b border-border/50">
+    <section id="how" aria-labelledby="how-title" className="border-b border-border/50">
       <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1fr_1.7fr] lg:px-10">
         <h2 id="how-title" className="text-3xl leading-tight sm:text-[2.6rem] sm:leading-[1.25] lg:sticky lg:top-28 lg:self-start">{T("Three steps. No account.", "তিনটা ধাপ। কোনো অ্যাকাউন্ট লাগে না।")}</h2>
         <ol ref={list} className="relative">

@@ -8,7 +8,7 @@ import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { BusySpinner } from "@/components/busy-overlay";
 import { rememberCase } from "@/hooks/use-case";
-import { createCase } from "@/lib/client";
+import { createCase, isCrowded } from "@/lib/client";
 import { replaySample } from "@/lib/desk-store";
 import { useI18n } from "@/lib/i18n/context";
 import { setLastCase } from "@/lib/last-case";
@@ -29,8 +29,10 @@ export function Samples() {
       setLastCase(c.id);
       replaySample(c);
       router.push(`/case/${c.id}/desk`);
-    } catch {
-      toast.error(T("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+    } catch (e) {
+      toast.error(isCrowded(e)
+        ? T("Many people are starting at once. Wait a moment and tap again.", "এখন অনেকে একসঙ্গে শুরু করছেন। একটু পরে আবার চাপুন।")
+        : T("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
       setBusy(null);
     }
   }

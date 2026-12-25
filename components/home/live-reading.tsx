@@ -42,7 +42,7 @@ export function LiveReading({ sample }: { sample: HomeSample }) {
   const question = (q: HomeQuestion) => sample.chats[q].chat.turns[sample.chats[q].chat.ask!].text;
 
   return (
-    <section id="live" aria-labelledby="live-title" className="scroll-mt-16 border-b border-border/50 bg-card/40">
+    <section id="live" aria-labelledby="live-title" className="border-b border-border/50 bg-card/40">
       <div ref={box} className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:px-10">
         <div className="max-lg:order-2">
           <PictureStage

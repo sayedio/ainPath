@@ -23,6 +23,9 @@ async function parse<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+/** The server has too many people at once. That is not the visitor's internet. */
+export const isCrowded = (e: unknown) => (e as { status?: number } | null)?.status === 429;
+
 /** Reads one JSON object a line while the answer is still coming in. */
 async function eachLine<T>(res: Response, onItem: (item: T) => void) {
   const reader = res.body!.getReader();

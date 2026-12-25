@@ -126,6 +126,8 @@
   html {
     @apply bg-background font-sans;
     scroll-behavior: smooth;
+    /* Keeps what is jumped to, or reached with the keyboard, clear of the bars at the top and the bottom */
+    scroll-padding-block: 4.5rem 6rem;
   }
   body {
     @apply min-h-full bg-background text-foreground antialiased;
