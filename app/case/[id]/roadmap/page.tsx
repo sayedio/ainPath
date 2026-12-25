@@ -9,6 +9,7 @@ import { StepNav } from "@/components/case-shell";
 import { Stamp } from "@/components/stamp";
 import { DeadlineClockGrid } from "@/components/roadmap/deadline-clock-grid";
 import { UncertaintyBanner } from "@/components/common/uncertainty-banner";
+import { ProofChecklist } from "@/components/roadmap/proof-checklist";
 import { DiffHighlighter } from "@/components/roadmap/diff-highlighter";
 import { Button } from "@/components/ui/button";
 import { useCase } from "@/hooks/use-case";
@@ -142,6 +143,8 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
           </p>
         </div>
       ) : null}
+
+      <ProofChecklist data={data} />
 
       {/* What-if chat: swaps in a fictional chat, so it is only for the samples */}
       {data.fixture && <div className="mt-6 rounded-xl border border-dashed border-border bg-paper/40 p-4">
