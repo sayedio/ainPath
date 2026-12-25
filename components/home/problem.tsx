@@ -10,9 +10,9 @@ export function Problem() {
   const { T } = useI18n();
   const still = useReducedMotion();
   const beats = [
-    { src: "/samples/order.png", at: "50% 17%", alt: T("Order page: Aster X1 Pro Headphone, Black", "অর্ডারের পেজ: Aster X1 Pro Headphone, Black"), text: T("You ordered the black one.", "কালোটা অর্ডার করলেন।"), tilt: "sm:-rotate-2" },
-    { src: "/samples/parcel.png", at: "50% 52%", alt: T("Photo of the parcel: a blue headphone", "পার্সেলের ছবি: নীল হেডফোন"), text: T("The blue one came.", "এলো নীলটা।"), tilt: "sm:rotate-1 sm:mt-10" },
-    { src: "/samples/rejected.png", at: "50% 22%", alt: T("Return page: rejected, reason given as customer approved a substitute", "রিটার্নের পেজ: বাতিল, কারণ লেখা ক্রেতা অন্য পণ্যে রাজি ছিলেন"), text: T("You asked for a return. They said no.", "ফেরত চাইলেন। ওরা বলল, না।"), tilt: "sm:rotate-2 sm:mt-3" },
+    { src: "/samples/order.png", at: "object-[50%_17%] sm:object-top lg:object-[50%_12%]", alt: T("Order page: Aster X1 Pro Headphone, Black", "অর্ডারের পেজ: Aster X1 Pro Headphone, Black"), text: T("You ordered the black one.", "কালোটা অর্ডার করলেন।"), tilt: "sm:-rotate-2" },
+    { src: "/samples/parcel.png", at: "object-[50%_52%]", alt: T("Photo of the parcel: a blue headphone", "পার্সেলের ছবি: নীল হেডফোন"), text: T("The blue one came.", "এলো নীলটা।"), tilt: "sm:rotate-1 sm:mt-10" },
+    { src: "/samples/rejected.png", at: "object-[50%_35%] sm:object-top lg:object-[50%_16%]", alt: T("Return page: rejected, reason given as customer approved a substitute", "রিটার্নের পেজ: বাতিল, কারণ লেখা ক্রেতা অন্য পণ্যে রাজি ছিলেন"), text: T("You asked for a return. They said no.", "ফেরত চাইলেন। ওরা বলল, না।"), tilt: "sm:rotate-2 sm:mt-3" },
   ];
   return (
     <section id="problem" className="border-b border-border/50">
@@ -39,7 +39,7 @@ export function Problem() {
               >
                 <span aria-hidden className={cn("relative z-10 size-4 rounded-full border-[3px] border-background bg-reader sm:absolute sm:left-1/2 sm:-translate-x-1/2", i === 1 ? "sm:top-7" : i === 2 ? "sm:top-0.5" : "sm:-top-2")} />
                 <span className={cn("relative block h-36 overflow-hidden rounded-md border border-black/15 bg-white shadow-sm sm:h-72", b.tilt)}>
-                  <Image src={b.src} alt={b.alt} fill sizes="(max-width: 640px) 120px, 340px" className="object-cover" style={{ objectPosition: b.at }} />
+                  <Image src={b.src} alt={b.alt} fill sizes="(max-width: 640px) 120px, 340px" className={cn("object-cover", b.at)} />
                 </span>
                 <p className="font-serif text-xl leading-snug sm:mt-6 sm:text-center sm:text-2xl">{b.text}</p>
               </motion.li>

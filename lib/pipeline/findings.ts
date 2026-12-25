@@ -57,7 +57,7 @@ const TEMPLATES: Template[] = [
     category: "DELIVERY_UNCLEAR",
     authorityId: "DCOG-3.1.2",
     authorityQuote: "state their terms clearly to the buyer, including delivery terms and timeframes",
-    title: { en: "Delivery timeline is unclear", bn: "ডেলিভারির সময়সীমা স্পষ্ট নয়" },
+    title: { en: "It does not say when the item arrives", bn: "কবে পৌঁছাবে, লেখা নেই" },
     risk: (a, b) => ({
       en: `Page ${a.page} promises dispatch within a set time, but ${b ? `page ${b.page}` : "the delivery clause"} gives no time for arrival. A buyer cannot tell when to expect the goods.`,
       bn: `পৃষ্ঠা ${a.page}-এ নির্দিষ্ট সময়ে প্রেরণের কথা আছে, কিন্তু ${b ? `পৃষ্ঠা ${b.page}-এ` : "ডেলিভারি ধারায়"} পৌঁছানোর কোনো সময় নেই। ক্রেতা বুঝতে পারেন না কখন পণ্য পাবেন।`,
@@ -80,7 +80,7 @@ const TEMPLATES: Template[] = [
     category: "PRIVACY_CONSENT",
     authorityId: "DCOG-3.1.7",
     authorityQuote: "must obtain prior permission and must state why the information is collected",
-    title: { en: "Marketing reuse of contact details is unclear", bn: "যোগাযোগের তথ্য প্রচারে ব্যবহার অস্পষ্ট" },
+    title: { en: "Your number may be used for promotions", bn: "আপনার নম্বর প্রচারে ব্যবহার হতে পারে" },
     risk: (a, b) => ({
       en: `Page ${a.page} says contact details are collected for delivery. ${b ? `Page ${b.page}` : "Another clause"} lets unspecified partners send promotions. The reason given for collection does not cover that use.`,
       bn: `পৃষ্ঠা ${a.page}-এ বলা আছে ডেলিভারির জন্য যোগাযোগের তথ্য নেওয়া হয়। ${b ? `পৃষ্ঠা ${b.page}-এ` : "অন্য একটি ধারায়"} অনির্দিষ্ট অংশীদারদের প্রচার পাঠানোর অনুমতি আছে। সংগ্রহের উল্লিখিত কারণ সেই ব্যবহারকে কভার করে না।`,
@@ -103,7 +103,7 @@ const TEMPLATES: Template[] = [
     category: "WARRANTY_CONFLICT",
     authorityId: "CRPA-44",
     authorityQuote: "deceives any buyer by any false or untrue advertisement",
-    title: { en: "Warranty representations conflict", bn: "ওয়ারেন্টি সংক্রান্ত বক্তব্যে অসঙ্গতি" },
+    title: { en: "Two different promises about the warranty", bn: "ওয়ারেন্টি নিয়ে দুই রকম কথা" },
     risk: (a, b) => ({
       en: `Page ${a.page} advertises manufacturer warranty. ${b ? `Page ${b.page}` : "Another clause"} limits servicing to the seller's own repair desk. A buyer may read the first as broader than the second allows.`,
       bn: `পৃষ্ঠা ${a.page}-এ প্রস্তুতকারকের ওয়ারেন্টির বিজ্ঞাপন আছে। ${b ? `পৃষ্ঠা ${b.page}-এ` : "অন্য একটি ধারায়"} সার্ভিস শুধু বিক্রেতার নিজস্ব রিপেয়ার ডেস্কে সীমিত। ক্রেতা প্রথমটিকে দ্বিতীয়টির চেয়ে বিস্তৃত ভাবতে পারেন।`,
@@ -401,13 +401,13 @@ export function runVerify(findings: Finding[], c: CaseRecord): { findings: Findi
   for (const f of findings) {
     const reasons: Bi[] = [];
     const a = checkAnchor(c.evidence, f.anchor);
-    if (!a) reasons.push({ en: "The quoted clause was not found in the uploaded terms.", bn: "উদ্ধৃত ধারাটি আপলোড করা শর্তাবলিতে পাওয়া যায়নি।" });
+    if (!a) reasons.push({ en: "The quoted line was not found in the shop’s terms.", bn: "উদ্ধৃতির লাইনটি দোকানের শর্তে পাওয়া যায়নি।" });
     const b = !f.secondAnchor || checkAnchor(c.evidence, f.secondAnchor);
-    if (!b) reasons.push({ en: "The second quoted clause was not found in the uploaded terms.", bn: "দ্বিতীয় উদ্ধৃত ধারাটি আপলোড করা শর্তাবলিতে পাওয়া যায়নি।" });
+    if (!b) reasons.push({ en: "The second quoted line was not found in the shop’s terms.", bn: "দ্বিতীয় উদ্ধৃতির লাইনটি দোকানের শর্তে পাওয়া যায়নি।" });
     const auth = f.authorityIds[0] ? getAuthority(f.authorityIds[0]) : null;
-    if (!auth) reasons.push({ en: "The cited authority does not exist in the pinned corpus.", bn: "উল্লেখিত কর্তৃপক্ষ পিন করা সংগ্রহে নেই।" });
+    if (!auth) reasons.push({ en: "The law it names is not in our list of sources.", bn: "যে আইনের নাম এসেছে, তা আমাদের উৎসের তালিকায় নেই।" });
     else if (!normForMatch(auth.passage).includes(normForMatch(f.authorityQuote)) || normForMatch(f.authorityQuote).length < 12)
-      reasons.push({ en: "The quoted authority text does not match the pinned passage.", bn: "উদ্ধৃত আইনি অংশ পিন করা অংশের সঙ্গে মেলেনি।" });
+      reasons.push({ en: "The quote from the law does not match the text we keep.", bn: "আইনের উদ্ধৃতি আমাদের রাখা লেখার সঙ্গে মেলেনি।" });
 
     const key = f.authorityIds[0] + "|" + normForMatch(f.anchor.quote);
     if (seen.has(key)) continue;
@@ -421,8 +421,8 @@ export function runVerify(findings: Finding[], c: CaseRecord): { findings: Findi
         ...f,
         status: para ? "review" : "verified",
         statusReason: para
-          ? { en: "Quote and page match the uploaded terms. The authority text is a paraphrase; a reviewer should check it against the official source.", bn: "উদ্ধৃতি ও পৃষ্ঠা আপলোড করা শর্তাবলির সঙ্গে মিলেছে। আইনি অংশটি সারসংক্ষেপ; পর্যালোচক সরকারি উৎসের সঙ্গে মিলিয়ে নেবেন।" }
-          : { en: "Quote and page match the uploaded terms, and the authority quote matches the pinned official text.", bn: "উদ্ধৃতি ও পৃষ্ঠা আপলোড করা শর্তাবলির সঙ্গে মিলেছে এবং আইনি উদ্ধৃতি পিন করা সরকারি পাঠের সঙ্গে মিলেছে।" },
+          ? { en: "The quote and page match the shop’s terms. The law text here is a summary, so compare it with the official text.", bn: "উদ্ধৃতি আর পৃষ্ঠা দোকানের শর্তের সঙ্গে মিলেছে। আইনের লেখাটা এখানে সারাংশ, তাই সরকারি লেখার সঙ্গে মিলিয়ে নিন।" }
+          : { en: "The quote and page match the shop’s terms, and the quote from the law matches the official text.", bn: "উদ্ধৃতি আর পৃষ্ঠা দোকানের শর্তের সঙ্গে মিলেছে। আইনের উদ্ধৃতিও সরকারি লেখার সঙ্গে মিলেছে।" },
       });
     }
   }

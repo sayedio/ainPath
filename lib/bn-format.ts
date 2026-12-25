@@ -9,6 +9,9 @@ export function fromBnDigits(input: string): string {
   return input.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 }
 
+/** Page numbers inside a finished Bangla sentence. Other numbers may belong to a product name, so they stay. */
+export const bnPages = (text: string) => text.replace(/(পৃষ্ঠা )(\d+)/g, (_, word: string, n: string) => word + toBnDigits(n));
+
 const BN_MONTHS = [
   "জানুয়ারি",
   "ফেব্রুয়ারি",

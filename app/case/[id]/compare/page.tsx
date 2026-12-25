@@ -9,7 +9,7 @@ import { ClaimCheck } from "@/components/desk/claim-check";
 import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import { useCase } from "@/hooks/use-case";
-import { toBnDigits } from "@/lib/bn-format";
+import { bnPages, toBnDigits } from "@/lib/bn-format";
 import { useI18n } from "@/lib/i18n/context";
 import { authorityTitle } from "@/lib/labels";
 import { caseChat } from "@/lib/rules";
@@ -90,7 +90,7 @@ export default function BothSidesPage({ params }: { params: Promise<{ id: string
                 </Stamp>
               </div>
               <div>
-                <p className="leading-relaxed">{bi(f.risk)}</p>
+                <p className="leading-relaxed">{bnPages(bi(f.risk))}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{T("Page", "পৃষ্ঠা")} {num(f.anchor.page)} · {f.authorityIds.map((a) => bi(authorityTitle(c.authorities, a))).join(" · ")}</p>
               </div>
             </li>

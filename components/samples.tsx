@@ -43,14 +43,14 @@ export function Samples() {
       shop: T("Daraz", "দারাজ"),
       title: T("They rejected the return", "ফেরত চেয়েছি, বাতিল করেছে"),
       text: T("A black headphone was ordered, a blue one came. The seller says the buyer agreed to it.", "কালো হেডফোন চেয়েছিলেন, নীল এসেছে। বিক্রেতা বলছে, ক্রেতা নাকি রাজি ছিলেন।"),
-      pictures: ["order", "parcel", `chat-address-${lang}`],
+      pictures: ["order", "parcel", "rejected"],
     },
     {
       id: "facebook" as const,
       shop: T("Facebook page", "ফেসবুক পেজ"),
       title: T("I already paid by bKash", "বিকাশে টাকা দিয়ে ফেলেছি"),
       text: T("The same wrong item, but the money is gone and there is no return button.", "একই ভুল পণ্য। কিন্তু টাকা চলে গেছে, আর ফেরত চাওয়ার কোনো বাটন নেই।"),
-      pictures: ["page-order", "parcel", `chat-address-${lang}`],
+      pictures: [`chat-address-${lang}`, "parcel", "page-order"],
     },
   ];
 

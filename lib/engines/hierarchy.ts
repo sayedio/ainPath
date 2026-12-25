@@ -104,8 +104,8 @@ export function applyHierarchyToFinding(
     next = {
       ...next,
       statusReason: {
-        en: `${next.statusReason.en} A legal reviewer has not yet checked this source.`,
-        bn: `${next.statusReason.bn} এই উৎসটি আইনি পর্যালোচকের দেখা বাকি।`,
+        en: `${next.statusReason.en} No lawyer has checked this source yet.`,
+        bn: `${next.statusReason.bn} এই উৎসটি এখনো কোনো আইনজীবী দেখেননি।`,
       },
     };
   }

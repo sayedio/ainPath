@@ -9,7 +9,7 @@ import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCase } from "@/hooks/use-case";
-import { formatDateDisplay, toBnDigits } from "@/lib/bn-format";
+import { bnPages, formatDateDisplay, toBnDigits } from "@/lib/bn-format";
 import { fileUrl } from "@/lib/client";
 import { useI18n } from "@/lib/i18n/context";
 import { lawText } from "@/lib/law-text";
@@ -88,7 +88,7 @@ export default function FullCasePage({ params }: { params: Promise<{ id: string 
                     {f.status === "verified" ? M.verified : f.status === "review" ? M.review : M.unresolved}
                   </Stamp>
                 </div>
-                <p className="mt-3 max-w-3xl text-lg leading-relaxed">{bi(f.risk)}</p>
+                <p className="mt-3 max-w-3xl text-lg leading-relaxed">{bnPages(bi(f.risk))}</p>
                 <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                   {bi(f.statusReason)}
                   {f.pass2Verdict === "PASS" && <> {T("The second check agreed.", "দ্বিতীয় যাচাইও একমত।")}</>}

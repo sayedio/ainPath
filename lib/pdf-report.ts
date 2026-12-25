@@ -7,7 +7,7 @@ import { todayIso } from "./rules";
 import { currentLetter, letterTargets } from "./complaint";
 import { letterBlocks, redact } from "./export";
 import { FACT_LABEL, factDisplay, KIND_LABEL, pick, STATUS_LABEL } from "./labels";
-import { formatDateDisplay, toBnDigits } from "./bn-format";
+import { bnPages, formatDateDisplay, toBnDigits } from "./bn-format";
 
 const FONTS = {
   sans: path.join(process.cwd(), "public/fonts/NotoSans-Regular.ttf"),
@@ -341,7 +341,7 @@ export async function buildCasePdf(c: CaseRecord, lang: Lang, doRedact: boolean,
     title("For a lawyer: points in the seller's terms", "আইনজীবীর জন্য: বিক্রেতার শর্তে যা দেখার আছে");
     for (const f of findings) {
       w.h2(r(pick(f.title, lang)));
-      w.p(r(pick(f.risk, lang)));
+      w.p(bnPages(r(pick(f.risk, lang))));
       for (const a of [f.anchor, f.secondAnchor]) {
         if (a?.quote) w.quote(`${T(lang, "Page", "পৃষ্ঠা")} ${n(a.page)}: “${r(a.quote)}”`);
       }
