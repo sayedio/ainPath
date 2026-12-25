@@ -501,7 +501,7 @@ function Thumb({ sheet, on, onShow }: { sheet: Sheet; on: boolean; onShow: () =>
             <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-reader text-white"><Check aria-hidden className="size-3.5" strokeWidth={3} /></span>
           )}
           {sheet.state === "reading" && <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 animate-pulse bg-reader" />}
-          {sheet.state === "error" && <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-risk text-sm font-bold text-background">!</span>}
+          {sheet.state === "error" && <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-risk text-sm font-semibold text-background">!</span>}
         </span>
         <span className="mt-1 block truncate text-[0.8125rem] leading-snug text-muted-foreground">{name}</span>
       </button>

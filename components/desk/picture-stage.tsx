@@ -20,7 +20,7 @@ const pictured = (l: EvidenceLine) => l.role === "item" && !!l.box && l.box[3] -
  * The buyer's own picture with the AI's reading drawn on it. Each line is swept with a marker pen as it is
  * read. Afterwards the green thread ties the seller's question to the buyer's "yes".
  */
-export function PictureStage({ url, alt, lines, reading, marks, thread, className }: {
+export function PictureStage({ url, alt, lines, reading, marks, thread, later, className }: {
   url: string;
   alt: string;
   lines: EvidenceLine[];
@@ -29,13 +29,15 @@ export function PictureStage({ url, alt, lines, reading, marks, thread, classNam
   marks?: number[];
   /** from the question to the reply that answered it */
   thread?: { ask: number; reply: number } | null;
+  /** still far down the page: do not fetch the picture yet */
+  later?: boolean;
   className?: string;
 }) {
   const { T } = useI18n();
   const still = useReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const placed = useBoxes(url, lines);
+  const placed = useBoxes(later ? undefined : url, lines);
   const boxes = lines.map((l, i) => (!placed[i] ? null : l.role === "item" ? (pictured(l) ? placed[i] : null) : cover(placed[i])));
 
   // The view follows the pen, and later the line somebody asks about.
@@ -56,7 +58,7 @@ export function PictureStage({ url, alt, lines, reading, marks, thread, classNam
     <div ref={frame} className={cn("no-scrollbar relative overflow-y-auto overscroll-contain rounded-xl border border-border bg-muted/50", className)}>
       <div ref={sheet} className="relative mx-auto w-full max-w-[25rem]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt={alt} className="block w-full select-none" draggable={false} />
+        <img src={url} alt={alt} loading={later ? "lazy" : undefined} className="block w-full select-none" draggable={false} />
 
         {boxes.map((b, i) => b && (
           <motion.span

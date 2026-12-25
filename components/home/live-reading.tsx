@@ -47,7 +47,7 @@ export function LiveReading({ sample }: { sample: HomeSample }) {
         <div className="max-lg:order-2">
           <PictureStage
             key={now.url} url={now.url} alt={T("A chat screenshot, made up for this example", "চ্যাটের স্ক্রিনশট, উদাহরণের জন্য বানানো")}
-            lines={now.lines.slice(0, shown)} reading={!done} thread={done ? now.thread : null}
+            lines={now.lines.slice(0, shown)} reading={!done} thread={done ? now.thread : null} later={!near}
             className="h-[26rem] sm:h-[34rem]"
           />
           <p className="mt-3 text-sm text-muted-foreground">

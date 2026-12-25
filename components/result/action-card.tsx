@@ -133,9 +133,9 @@ function ReadyLetter({ c, action: a, target }: { c: CaseView; action: NextAction
         initial={still ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: "easeOut" }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-b border-border px-5 py-2 sm:px-7">
-          <p className="pt-1 text-sm text-muted-foreground sm:pt-0">
+          <h2 className="pt-1 font-sans text-sm font-normal text-muted-foreground sm:pt-0">
             {target === "platform" ? T("Letter to Daraz", "দারাজকে চিঠি") : target === "seller" ? T("Message to the seller", "বিক্রেতাকে বার্তা") : T("Complaint to the consumer directorate", "ভোক্তা অধিদপ্তরে অভিযোগ")}
-          </p>
+          </h2>
           <div className="flex flex-wrap items-center gap-x-5">
             {target !== "seller" && !c.reporter && !c.letters?.[`${target}_${lang}`] && (
               <button type="button" onClick={() => setNaming(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">

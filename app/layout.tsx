@@ -42,7 +42,16 @@ const hind = Hind_Siliguri({
   variable: "--font-bn-sans",
   subsets: ["bengali", "latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500"],
+});
+
+// Same family. Few words are this strong, so the file is fetched only when a page needs it.
+const hindStrong = Hind_Siliguri({
+  variable: "--font-bn-sans-strong",
+  preload: false,
+  subsets: ["bengali", "latin"],
+  display: "swap",
+  weight: ["600"],
 });
 
 export const metadata: Metadata = {
@@ -69,7 +78,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={initialLang}
       data-lang={initialLang}
-      className={`dark ${sourceSans.variable} ${fraunces.variable} ${jetbrains.variable} ${notoBn.variable} ${hind.variable} h-full`}
+      className={`dark ${sourceSans.variable} ${fraunces.variable} ${jetbrains.variable} ${notoBn.variable} ${hind.variable} ${hindStrong.variable} h-full`}
       style={{ colorScheme: "dark" }}
       // Lets Next jump to the top of a new page at once. Links inside a page still glide.
       data-scroll-behavior="smooth"

@@ -71,7 +71,7 @@
   --ok: oklch(0.45 0.1 160);
   --warn: oklch(0.62 0.13 75);
   --risk: oklch(0.55 0.17 32);
-  --review: oklch(0.5 0.03 255);
+  --review: oklch(0.45 0.03 255);
   --paper: oklch(0.97 0.012 85);
   /* The pen the AI marks pictures with. One value: screenshots are light in both themes. */
   --reader: oklch(0.5 0.13 160);

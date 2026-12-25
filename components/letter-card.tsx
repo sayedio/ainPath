@@ -33,7 +33,8 @@ export function LetterCard({ data, first }: { data: CaseView; first?: LetterTarg
   const name = { platform: T("Daraz", "দারাজ"), seller: T("The seller", "বিক্রেতা"), dncrp: T("Consumer directorate", "ভোক্তা অধিদপ্তর") };
 
   return (
-    <section aria-label={T("Letters", "চিঠি")}>
+    <section aria-labelledby="letters-t">
+      <h2 id="letters-t" className="sr-only">{T("Letters", "চিঠি")}</h2>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div role="group" aria-label={T("Who is it for?", "কার জন্য?")} className="flex flex-wrap gap-x-7 gap-y-1 max-sm:w-full">
           {targets.map((x) => (
