@@ -167,7 +167,7 @@ function pacer(key: string) {
         const shot = desk.shots.find((s) => s.key === key);
         if (!shot) return;
         patch(key, { lines: [...shot.lines, line] });
-        await wait(calm() ? 0 : 150);
+        await wait(calm() ? 0 : 105);
       } else await new Promise((r) => setTimeout(r, 30));
     }
   })();
@@ -177,12 +177,12 @@ function pacer(key: string) {
 async function play(shot: Shot) {
   patch(shot.key, { state: "reading", lines: [] });
   set({ view: shot.key });
-  await wait(450);
+  await wait(300);
   const pace = pacer(shot.key);
   for (const line of script.get(shot.key) ?? []) pace.push(line);
   await pace.end();
   patch(shot.key, { state: "done" });
-  await wait(calm() ? 0 : 1100);
+  await wait(calm() ? 0 : 800);
 }
 
 async function read(id: string, shot: Shot): Promise<boolean> {
