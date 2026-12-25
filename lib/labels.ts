@@ -1,4 +1,5 @@
 /** Plain-language names for stored codes. Users never see the codes themselves. */
+import { lawName } from "./law-text";
 import { formatDateDisplay } from "./bn-format";
 import { isCalendarDate } from "./text";
 import type { Authority, Bi, EvidenceKind, Lang } from "./types";
@@ -52,8 +53,10 @@ export const KIND_LABEL: Record<EvidenceKind, Bi> = {
 };
 
 /** The readable name of a law or rule, from its code. */
-export const authorityTitle = (list: Authority[], id: string): Bi =>
-  list.find((a) => a.id === id)?.title ?? { en: id, bn: id };
+export const authorityTitle = (list: Authority[], id: string): Bi => {
+  const a = list.find((x) => x.id === id);
+  return a ? lawName(a) : { en: id, bn: id };
+};
 
 export const pick = (b: Bi, l: Lang) => b[l] || b.en;
 

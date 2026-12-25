@@ -11,7 +11,7 @@ import type {
 import { readChat, type ChatReading } from "./chat";
 import { enDays, toBnDigits } from "./bn-format";
 import { isCalendarDate, normForMatch } from "./text";
-import { addDaysIso, buildDeadlineClocks, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
+import { addDaysIso, buildDeadlineClocks, caseNow, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
 
 export { addDaysIso, daysBetween, todayIso };
@@ -47,7 +47,7 @@ const ATT = {
   terms: { en: "The seller's Terms of Sale", bn: "বিক্রেতার বিক্রয়ের শর্তাবলি" },
 };
 
-export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDeadlineClocks(c, now)): Roadmap {
+export function buildRoadmap(c: CaseRecord, now = caseNow(c), clocks = buildDeadlineClocks(c, now)): Roadmap {
   const dl = legacyDeadlineFromClocks(clocks);
   const steps: RouteStep[] = [];
   const chat = val(c, "chat_context");
@@ -159,8 +159,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           label: "needs_review",
           title: { en: "The chat may show you agreed. Check it before you go further", bn: "চ্যাটে মনে হচ্ছে আপনি রাজি ছিলেন। এগোনোর আগে মিলিয়ে দেখুন" },
           detail: {
-            en: "Your reply follows a message offering Model B. The rejection may be consistent with that. Ask whether the offer clearly named the model and price, and whether anything else was said. Don't assert you never agreed.",
-            bn: "আপনার উত্তরটি Model B প্রস্তাবের পরের বার্তা। বাতিলের কারণ এর সঙ্গে সামঞ্জস্যপূর্ণ হতে পারে। প্রস্তাবে মডেল ও দাম স্পষ্ট ছিল কি না এবং আর কী বলা হয়েছিল তা যাচাই করুন। কখনো রাজি হননি বলে দাবি করবেন না।",
+            en: "Your reply came right after an offer of a different item, so their reason may be right. Check whether the offer named the model and the price. Do not write that you never agreed.",
+            bn: "অন্য পণ্যের প্রস্তাবের ঠিক পরেই আপনি উত্তর দিয়েছেন, তাই ওদের কারণটি ঠিক হতে পারে। প্রস্তাবে মডেল আর দাম পরিষ্কার লেখা ছিল কি না দেখুন। “কখনো রাজি হইনি” লিখবেন না।",
           },
           where: { label: { en: "Consumer-rights volunteer or lawyer", bn: "ভোক্তা-অধিকার স্বেচ্ছাসেবক বা আইনজীবী" } },
           attach: [ATT.chat, ATT.reject, ATT.order],
@@ -300,12 +300,14 @@ export function caseChat(c: Pick<CaseRecord, "evidence" | "facts">): (ChatReadin
   return chats.find((r) => r.reply !== undefined) ?? chats.find((r) => r.turns.length) ?? chats[0] ?? null;
 }
 
-export function chatExcerpt(c: CaseRecord): string {
+/** The question and the reply, word for word. Pictures have no names in them, so the two sides get one. */
+export function chatExcerpt(c: CaseRecord, buyer: string, seller: string): string {
   const chat = caseChat(c);
   if (!chat) return "";
   const line = (i: number) => {
     const t = chat.turns[i];
-    return `${t.time ? `[${t.time}] ` : ""}${t.who}: ${t.text}`;
+    const who = t.who === "Buyer" ? buyer : t.who === "Seller" ? seller : t.who;
+    return `${t.time ? `[${t.time}] ` : ""}${who}: ${t.text}`;
   };
   if (chat.reply !== undefined) return [chat.ask, chat.reply].filter((i): i is number => i !== undefined).map(line).join("\n");
   return chat.turns.slice(0, 2).map((_, i) => line(i)).join("\n");
@@ -313,39 +315,38 @@ export function chatExcerpt(c: CaseRecord): string {
 
 export function buildPositions(c: CaseRecord): Position[] {
   const chat = val(c, "chat_context");
-  const excerpt = chatExcerpt(c);
-  const ex: Bi = { en: excerpt, bn: excerpt };
+  const ex: Bi = { en: chatExcerpt(c, "You", "Seller"), bn: chatExcerpt(c, "আপনি", "বিক্রেতা") };
   const ordered = val(c, "item_ordered");
   const received = val(c, "item_received");
   const support: Bi[] = [];
   if (ordered && received) support.push({
-    en: "Case record lists the ordered item as " + ordered + " and the received item as " + received + ".",
-    bn: "কেস রেকর্ডে অর্ডার করা পণ্য " + ordered + " এবং পাওয়া পণ্য " + received + "।",
+    en: "Ordered: " + ordered + ". Received: " + received + ".",
+    bn: "অর্ডার করা হয়েছিল " + ordered + ", এসেছে " + received + "।",
   });
-  const chatSupport = excerpt ? [ex] : [];
+  const chatSupport = ex.en ? [ex] : [];
   const hasRejection = c.evidence.some((e) => e.kind === "rejection" && e.pages.some((p) => p.text.trim()));
   const sellerClaim: Bi = {
-    en: "The seller may argue that the buyer accepted a substitute.",
-    bn: "বিক্রেতা দাবি করতে পারেন যে ক্রেতা বিকল্প গ্রহণ করেছেন।",
+    en: "The seller may say that the buyer agreed to a different item.",
+    bn: "বিক্রেতা বলতে পারে, ক্রেতা অন্য পণ্যে রাজি হয়েছিলেন।",
   };
 
   if (chat === "substitution_approval") {
     return [
       {
         side: "buyer",
-        claim: { en: "I did not knowingly agree to receive a different model.", bn: "আমি জেনেশুনে ভিন্ন মডেল নিতে রাজি হইনি।" },
+        claim: { en: "I did not knowingly agree to a different model.", bn: "আমি জেনেশুনে অন্য মডেলে রাজি হইনি।" },
         support,
         missing: [
-          { en: "Whether the offer clearly named the model and any price or warranty difference.", bn: "প্রস্তাবে মডেল এবং দাম বা ওয়ারেন্টির পার্থক্য স্পষ্ট ছিল কি না।" },
-          { en: "Anything said by phone or in other chats.", bn: "ফোনে বা অন্য চ্যাটে কী বলা হয়েছিল।" },
+          { en: "Did the offer clearly name the model, and any difference in price or warranty?", bn: "প্রস্তাবে মডেলের নাম আর দাম বা ওয়ারেন্টির পার্থক্য পরিষ্কার বলা ছিল কি?" },
+          { en: "What was said by phone or in other chats?", bn: "ফোনে বা অন্য চ্যাটে কী বলা হয়েছিল?" },
         ],
         authorityIds: ["CRPA-45"],
       },
       {
         side: "seller",
-        claim: { en: "The buyer approved the substitute when it was offered.", bn: "প্রস্তাবের সময় ক্রেতা বিকল্পটি অনুমোদন করেছেন।" },
+        claim: { en: "The buyer said yes when another item was offered.", bn: "অন্য পণ্যের প্রস্তাবে ক্রেতা “হ্যাঁ” বলেছেন।" },
         support: chatSupport,
-        missing: [{ en: "Proof the buyer saw which model would be sent.", bn: "কোন মডেল পাঠানো হবে তা ক্রেতা দেখেছেন তার প্রমাণ।" }],
+        missing: [{ en: "Proof that the buyer knew which model would be sent.", bn: "কোন মডেল যাবে, ক্রেতা তা জানতেন, এমন প্রমাণ।" }],
         authorityIds: ["CRPA-45"],
       },
     ];
@@ -354,16 +355,16 @@ export function buildPositions(c: CaseRecord): Position[] {
     return [
       {
         side: "buyer",
-        claim: { en: "My “yes” confirmed my delivery address. I never approved a substitute.", bn: "আমার “yes” ছিল ডেলিভারি ঠিকানা নিশ্চিত করতে। আমি কোনো বিকল্প অনুমোদন করিনি।" },
+        claim: { en: "My “yes” was about my delivery address. In this chat I did not agree to another item.", bn: "আমার “হ্যাঁ” ছিল ডেলিভারির ঠিকানার উত্তর। এই চ্যাটে আমি অন্য পণ্যে রাজি হইনি।" },
         support: [...support, ...chatSupport],
-        missing: [{ en: "Whether another message specifically offered the delivered model.", bn: "অন্য কোনো বার্তায় পাওয়া মডেলটির প্রস্তাব দেওয়া হয়েছিল কি না।" }],
+        missing: [{ en: "Did any other message offer the model that came?", bn: "যে মডেল এসেছে, অন্য কোনো মেসেজে সেটার প্রস্তাব ছিল কি?" }],
         authorityIds: ["CRPA-45"],
       },
       {
         side: "seller",
         claim: sellerClaim,
-        support: hasRejection && val(c, "rejection_reason") === "substitute_approved" ? [{ en: "The rejection record lists substitute approval as its reason.", bn: "বাতিলের নথিতে বিকল্প অনুমোদনকে কারণ দেখানো হয়েছে।" }] : [],
-        missing: [{ en: "A timestamped substitute offer and the buyer’s reply.", bn: "সময়সহ বিকল্পের প্রস্তাব ও ক্রেতার জবাব।" }],
+        support: hasRejection && val(c, "rejection_reason") === "substitute_approved" ? [{ en: "The rejection message gives “buyer agreed to another item” as the reason.", bn: "বাতিলের মেসেজে কারণ লেখা আছে, ক্রেতা অন্য পণ্যে রাজি ছিলেন।" }] : [],
+        missing: [{ en: "A message that offers the other item, and the buyer’s reply to it.", bn: "অন্য পণ্যের প্রস্তাবের মেসেজ, আর তাতে ক্রেতার উত্তর।" }],
         authorityIds: ["CRPA-45"],
       },
     ];
@@ -373,7 +374,7 @@ export function buildPositions(c: CaseRecord): Position[] {
       side: "buyer",
       claim: { en: "I ordered one model and received another.", bn: "আমি এক মডেল অর্ডার করেছি, অন্যটি পেয়েছি।" },
       support,
-      missing: [{ en: "The full chat is needed to see what, if anything, was agreed.", bn: "কী সম্মতি হয়েছিল দেখতে পুরো চ্যাট দরকার।" }],
+      missing: [{ en: "The full chat, to see what was agreed.", bn: "পুরো চ্যাট, কী কথা হয়েছিল দেখার জন্য।" }],
       authorityIds: ["CRPA-45"],
     },
     {

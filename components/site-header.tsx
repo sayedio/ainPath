@@ -129,7 +129,7 @@ export function SiteHeader({
               >
                 <Button
                   nativeButton={false}
-                  render={<Link href="/demo" />}
+                  render={<Link href="/demo?own=1" />}
                   size="lg"
                   className="h-11 w-full"
                   onClick={() => setOpen(false)}
@@ -206,7 +206,7 @@ export function SiteHeader({
           </Button>
           <Button
             nativeButton={false}
-            render={<Link href="/demo" />}
+            render={<Link href="/demo?own=1" />}
             size="sm"
             className="hidden h-9 px-4 sm:inline-flex"
           >

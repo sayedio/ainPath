@@ -12,9 +12,10 @@ export const FACT_OPTIONS: Partial<Record<FactKey, string[]>> = {
   delivery_estimate_in_order: ["yes", "no"],
 };
 
-export function isValidFactValue(key: FactKey, value: string): boolean {
+/** today: nothing in a case can have happened after it. */
+export function isValidFactValue(key: FactKey, value: string, today: string): boolean {
   if (!value) return true;
-  if (DATE_KEYS.includes(key)) return isCalendarDate(value);
+  if (DATE_KEYS.includes(key)) return isCalendarDate(value) && value <= today;
   const options = FACT_OPTIONS[key];
   return !options || options.includes(value);
 }

@@ -1,3 +1,5 @@
+import { bnPages } from "./bn-format";
+import { lawName } from "./law-text";
 import type { CaseRecord, CaseView, Lang, LetterTarget } from "./types";
 import { currentLetter, letterTargets } from "./complaint";
 import { FACT_LABEL, factDisplay, pick, STATUS_LABEL } from "./labels";
@@ -102,14 +104,14 @@ export function memo(c: CaseRecord, l: Lang, doRedact: boolean): Block[] {
   const r = doRedact ? redact : (s: string) => s;
   const a = c.analysis;
   const labels = {
-    verified: T(l, "Citation verified", "উদ্ধৃতি যাচাইকৃত"),
-    unresolved: T(l, "Unresolved", "অমীমাংসিত"),
-    review: T(l, "Needs review", "পর্যালোচনা দরকার"),
+    verified: T(l, "Matches the original", "মূলের সঙ্গে মিলেছে"),
+    unresolved: T(l, "Not confirmed", "নিশ্চিত নয়"),
+    review: T(l, "Check the original law", "মূল আইন মিলিয়ে নিন"),
     disputed_fact_dependent: T(l, "Depends on a disputed fact", "বিতর্কিত তথ্যের ওপর নির্ভরশীল"),
     rejected_ungrounded: T(l, "Source check failed", "উৎস যাচাই ব্যর্থ"),
   };
   const blocks: Block[] = [
-    { t: "h1", s: T(l, "Reviewer memorandum", "পর্যালোচক স্মারক") },
+    { t: "h1", s: T(l, "The full case, with its sources", "পুরো কেস, উৎসসহ") },
     { t: "p", s: T(l, `Case ${c.id} · Channel: ${c.channel} · Generated ${new Date().toISOString().slice(0, 10)}. Drafted by software for a qualified reviewer. It flags risks; it does not find that any breach occurred.`, `কেস ${c.id} · চ্যানেল: ${c.channel} · তৈরি ${new Date().toISOString().slice(0, 10)}। সফটওয়্যার তৈরি, যোগ্য পর্যালোচকের জন্য। এটি ঝুঁকি চিহ্নিত করে; কোনো লঙ্ঘন ঘটেছে বলে সিদ্ধান্ত দেয় না।`) },
     { t: "h2", s: T(l, "Confirmed facts", "নিশ্চিত তথ্য") },
     factsTable(v, l, r),
@@ -120,9 +122,9 @@ export function memo(c: CaseRecord, l: Lang, doRedact: boolean): Block[] {
     const auths = f.authorityIds.map((id) => v.authorities.find((x) => x.id === id)).filter(Boolean);
     blocks.push(
       { t: "h2", s: `${r(pick(f.title, l))} — ${labels[f.status]}` },
-      { t: "p", s: r(pick(f.risk, l)) },
+      { t: "p", s: bnPages(r(pick(f.risk, l))) },
       { t: "quote", s: `${T(l, "Page", "পৃষ্ঠা")} ${f.anchor.page} (${f.anchor.evidenceId}) · “${r(f.anchor.quote)}”${f.secondAnchor ? `\n${T(l, "Page", "পৃষ্ঠা")} ${f.secondAnchor.page} (${f.secondAnchor.evidenceId}) · “${r(f.secondAnchor.quote)}”` : ""}` },
-      { t: "p", s: `${T(l, "Authority", "কর্তৃপক্ষ")}: ${auths.map((x) => `${pick(x!.title, l)} (${x!.textKind === "verbatim" ? T(l, "official text", "সরকারি পাঠ") : T(l, "paraphrase — verify", "সারসংক্ষেপ — যাচাই করুন")}) ${x!.url}`).join("; ")}` },
+      { t: "p", s: `${T(l, "Authority", "কর্তৃপক্ষ")}: ${auths.map((x) => `${pick(lawName(x!), l)} (${x!.textKind === "verbatim" ? T(l, "official text", "সরকারি পাঠ") : T(l, "paraphrase — verify", "সারসংক্ষেপ — যাচাই করুন")}) ${x!.url}`).join("; ")}` },
       { t: "quote", s: `“${f.authorityQuote}”` },
       { t: "p", s: `${T(l, "Counterpoint", "পাল্টা যুক্তি")}: ${r(pick(f.counterpoint, l))}` },
       { t: "p", s: `${T(l, "Assumptions", "অনুমান")}: ${r(pick(f.assumptions, l))}` },
@@ -161,7 +163,7 @@ export function memo(c: CaseRecord, l: Lang, doRedact: boolean): Block[] {
     {
       t: "table",
       head: [T(l, "ID", "আইডি"), T(l, "Type", "ধরন"), T(l, "Title", "শিরোনাম"), T(l, "Text", "পাঠ"), T(l, "Checked", "যাচাইয়ের তারিখ"), "URL"],
-      rows: v.authorities.map((x) => [x.id, x.type, pick(x.title, l), x.textKind, x.dateChecked, x.url]),
+      rows: v.authorities.map((x) => [x.id, x.type, pick(lawName(x), l), x.textKind, x.dateChecked, x.url]),
     },
     { t: "h2", s: T(l, "Run record", "চালানোর রেকর্ড") },
     {

@@ -21,8 +21,8 @@ const COPY: Record<UncertaintyKind, { en: string; bn: string }> = {
     bn: "রসিদ বা TrxID এখনো নেই। যে ধাপে লাগবে, সেখানে লেখা আছে।",
   },
   weak_support: {
-    en: "Pass 2 or hierarchy checks flagged weak legal support. See Unresolved items in the memo — nothing is hidden.",
-    bn: "পাস ২ বা অনুক্রম দুর্বল আইনি ভিত্তি চিহ্নিত করেছে। স্মারকের অমীমাংসিত অংশে দেখুন — কিছু লুকানো নেই।",
+    en: "The second check found weak legal support for some points below. They are marked, nothing is hidden.",
+    bn: "দ্বিতীয় যাচাইয়ে নিচের কিছু কথার আইনি ভিত্তি দুর্বল পাওয়া গেছে। সেগুলো চিহ্ন দেওয়া আছে, কিছু লুকানো নেই।",
   },
   stale_policy: {
     en: "An official link was flagged stale/unreachable. Showing the pinned snapshot — VERIFY live portal before filing.",

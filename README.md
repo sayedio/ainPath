@@ -1,77 +1,104 @@
 # AinPath (আইনপথ)
 
-You ordered one thing. Something else showed up. The return got rejected. Chat says one story, the order says another, and the clock on filing a complaint is already running.
+You ordered one thing. Something else showed up. The return got rejected. The chat says one story, the order says another, and the clock on filing a complaint is already running.
 
-AinPath is a Bangla/English web app for that mess. You tell what happened, drop in the order, chat, and terms, confirm the facts, and get a next-step path plus a multi-page PDF you can actually use. It does not file anything for you. It is not a lawyer.
+It is common. Bangladesh's consumer directorate received 52,459 complaints in the last fiscal year, and about 61% were about online shopping ([Independent Television, 22 Oct 2026](https://www.itvbd.com/economy/276865/)).
 
-Demo fixtures are fictional. No partnership with any marketplace, DNCRP, or anyone else. Corpus lines marked paraphrase still need a human before real-world reliance.
+AinPath is a Bangla/English web app for that mess. You say what happened and add the screenshots you already have. AI reads them in front of you and marks every line on your own picture. Then fixed rules work out what your "yes" was really answering, what to do first, and how many days are left. You leave with one next step and a letter ready to copy.
 
-## Run it
+It does not send anything for you. It is not a lawyer.
 
-Use Node.js 22.13+ for local SQLite and the full test suite.
+## Try it in two minutes
+
+You need Node.js 22.13 or newer.
 
 ```bash
 npm ci
-cp .env.example .env.local
-# Set AINPATH_SQLITE_PATH=./ainpath.sqlite in .env.local for a laptop demo.
-npm run dev
+npm run build
+npm run demo      # keeps everything in ./demo.sqlite on this computer
 ```
 
-Open [localhost:3000](http://localhost:3000). A hosted deployment instead uses `DATABASE_URL` or `DATABASE_URL_POOLED` for Neon Postgres. Cases and original evidence are stored together, and the schema initializes automatically. For a laptop without Wi-Fi, install dependencies and run the initial build beforehand. Text and PDF fixtures run without an AI key. Image OCR also needs the Bengali and English Tesseract language files locally, configured by `TESSERACT_LANG_PATH`.
+Open [localhost:3000](http://localhost:3000).
 
-| Optional setting | Behavior |
+1. On the home page, press **একটি উদাহরণ দেখুন** (See an example) and open the Daraz sample. It is made up, and it needs no internet and no AI key: the AI's real answers to these pictures were recorded, and the app shows the date they were recorded on.
+2. **কী হয়েছে** (What happened): see what the AI read, marked on each picture. Tap any line to correct it.
+3. **কী করবেন** (What to do): one action first, then why, with the chat line that proves it. Press **প্রশ্ন বদলে দেখুন** and the same "yes" answers another question. The verdict and the advice change with it, and if the seller may be right, it says so.
+4. **ওরা উত্তর দিয়েছে?** (They replied?): type `ferot nibo na`. It explains the message and writes an answer.
+5. **চিঠি ও কাগজ** (Letters and papers): read, change and copy the letters, or make the PDF.
+
+With `GROQ_API_KEY` set, start your own case with your own screenshots or your voice.
+
+## What the AI does, and what it does not
+
+| Job | Who | How a mistake is caught |
+| --- | --- | --- |
+| Reading screenshots | AI (`qwen3.8-27b`) | Every line is marked on your picture and can be corrected |
+| Writing down your voice | AI (`whisper-large-v3`) | You see the text before it is used |
+| Finding names, dates, the shop | Rules, then AI (`gpt-oss-120b`) | The AI must quote your exact words, or its answer is dropped |
+| Risks in the shop's terms | Rules, then AI | The quote must be on the page and the law must be in our list. A second check starts from zero |
+| The seller's new message | Rules, then AI | It shows the words it went by |
+| What your "yes" answered | Rules | If the chat is unclear, it asks you |
+| Next step, last day, letters | Rules and fixed templates | Days are only counted from a date you confirmed |
+
+The page **ডকস** (`/docs`) shows one case going through all of this.
+
+## How well it reads
+
+First test, 25 December 2026, on 12 made-up chat pictures and 12 made-up stories:
+
+| | With AI | Without AI |
+| --- | --- | --- |
+| Chat messages, with the right speaker | 39 of 44 | 0 of 44 |
+| What the "yes" was answering | 11 of 12 | 2 of 12 |
+| Facts found in a written story | 32 of 35 | 24 of 35 |
+
+It put in no wrong facts; what it missed stayed empty. This is a small test on clean, synthetic data. The reading instructions have changed since and were not measured again. The cases are in `eval/`.
+
+## AI disclosure
+
+- The app sends pictures, text and voice to Groq only after the user agrees. Phone numbers, emails and transaction ids in text are masked first. Inside a picture they cannot be.
+- Recorded answers (`fixtures/saved-ai.json`) are used only for the two samples and are always labelled with their date.
+- All sample shops, people and orders are fictional. The product pictures are drawings made by `scripts/make-screens.mjs` and `scripts/make-samples.mjs`.
+- Parts of this code were written with an AI coding assistant (Claude Code) and checked with the tests below.
+
+## Settings
+
+Copy `.env.example` to `.env.local`. Nothing is required for a laptop demo.
+
+| Setting | What it does |
 | --- | --- |
-| `GROQ_API_KEY`, `GROQ_MODEL` | Enable hosted analysis with current cloud consent. Defaults to `openai/gpt-oss-120b`. |
-| `AINPATH_DEMO_CLOUD=1` | Allow hosted AI for the built-in fictional demos. Editing a story or evidence or entering a new fact value disables this shortcut for the case. |
-| `AINPATH_LOCAL_MODEL` | Name an installed Ollama model to run on the laptop with its local server listening on port 11434. |
-| `MAX_UPLOAD_MB`, `MAX_PDF_PAGES`, `MAX_FILES` | Defaults are 8 MB per upload, 12 extracted PDF pages, and 8 files per case. Hosting platforms may enforce a lower request size. |
-| `CRON_SECRET` | Enables the authenticated `GET /api/maintenance/retention` sweep. Run it periodically with `Authorization: Bearer <secret>` to remove inactive expired records. |
+| `AINPATH_SQLITE_PATH` | Keep cases in this file. `npm run demo` sets it for you |
+| `DATABASE_URL` or `DATABASE_URL_POOLED` | Keep cases in Neon Postgres. Tables are created on first use |
+| `GROQ_API_KEY` | Turns on live AI |
+| `GROQ_MODEL`, `GROQ_VISION_MODEL` | Other models for text and pictures |
+| `AINPATH_LOCAL_MODEL` | Use an Ollama model on this computer for text (port 11434) |
+| `AINPATH_SAVED_AI=0` | Do not use the recorded answers for the samples |
+| `TESSERACT_LANG_PATH` | Folder with `ben.traineddata.gz` and `eng.traineddata.gz`, to read pictures without internet |
+| `MAX_UPLOAD_MB`, `MAX_PDF_PAGES`, `MAX_FILES` | Defaults: 8 MB, 12 pages, 10 files a case |
+| `CRON_SECRET` | Turns on `GET /api/maintenance/retention`, which clears expired cases (`Authorization: Bearer <secret>`) |
 
-## Walkthrough
-
-1. `/demo` → marketplace or Facebook sample (or start your own case: choose the shop and payment first)
-2. Story → Documents → Confirm facts
-3. Run analysis
-4. Compare → Roadmap (try swap chat) → Memo
-5. Export → read or change the letter → approve → copy it, or enter name/mobile and download the PDF
-
-Or click through the landing CTAs. Dark + Bangla are the defaults; theme and language toggle in the header.
-
-## What each step is for
-
-| Step | What you get |
-|------|----------------|
-| Story | Channel, payment channel, narrative → candidate facts |
-| Documents | PDF / image OCR / text; fix bad OCR; injection text is flagged, not followed |
-| Confirm | Plain-word answers; confirm / dispute / unreadable; one button runs the analysis |
-| Compare | Buyer vs seller positions against evidence |
-| Roadmap | The one thing to do first, then ordered next steps + proof checklist + separate deadline clocks (not merged into one fake countdown). A pasted seller reply is explained by fixed rules, without AI |
-| Memo | Findings with page quotes and authority links |
-| Export | Read and edit the message to the seller and the complaint letters, approve, then copy, share or download the PDF report (HTML/MD still available) |
-
-## Stack
-
-Next.js 16 (App Router) + TypeScript, Tailwind v4, Neon (`@neondatabase/serverless`), optional Groq, `unpdf` + `tesseract.js`, PDFKit for reports. Authority text is pinned in `corpus/`, not scraped live on every request.
+Groq's free plan reads only about three pictures an hour once the daily allowance is used up. When that happens the app says so, keeps the picture, and lets you type what it says.
 
 ## Checks
 
 ```bash
-npm test      # unit: rules, deadlines, routes
-npm run eval  # labeled cases and pipeline/lifecycle regression checks
-npm run smoke # API rehearsal (dev server up)
-npm run e2e   # Playwright
+npm test          # rules, dates, routes, reading, law texts
 npm run build
+npm run e2e       # needs the build and Google Chrome; uses its own database and a stand-in for the AI
+npm run lint
 ```
 
-## Demo evidence
+`scripts/eval.mjs` repeats the reading test. It uses real AI quota, so it only runs when you give it the address of a server.
 
-1. Open a marketplace sample, confirm the route-changing facts and run analysis. The memo links findings to the exact document and page and labels paraphrased authority text for review.
-2. Swap the sample chat from the roadmap. The comparison shows the affected steps and the stages whose results were reused. Change a confirmed delivery date and rerun to see deadline changes in the same panel.
-3. Open the Facebook sample to see the missing-receipt branch. In a new case, upload delivery records with different dates to see the conflicting-date prompt.
-4. Approve the current draft and download the PDF. A case edit clears the old approval. The Privacy drawer downloads server-side JSON and can withdraw consent or delete the case.
+## Built with
 
-The intake model proposes facts with exact source quotes. The research model retrieves from the pinned corpus, quotes specific document pages and passes through a deterministic check before independent model review. Model errors fall back to deterministic steps, with separate trace entries for reuse and skipped checks. The automated suite uses synthetic cases, including a stubbed provider for consent and redaction checks.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Motion, Groq, Tesseract, pdf.js, PDFKit, Neon Postgres or SQLite. The laws and rules are kept in `corpus/` with their links and the day they were checked. They are not fetched live.
 
-Expired cases become inaccessible and are removed on lookup, on case creation or by the configured retention sweep. Case deletion also removes stored files. Withdrawal stops new analysis, document changes and report generation. The case JSON remains available until expiry or deletion. In hosted mode, local processing means case text stays on the AinPath server. Opted-in cloud requests send selected text with common personal identifiers masked.
+## What it cannot do
 
-AinPath generates drafts for the user to review and submit. Corpus paraphrases still need a reviewer before real-world reliance.
+- It knows one problem: a wrong item from an online order. The full path is there for Daraz and for Facebook pages.
+- No lawyer has reviewed it. Most of the laws are in our own words and marked so. Compare them with the original.
+- It cannot promise that the money comes back.
+- There are no accounts. Anyone with the link of a case can open it, until it is deleted or runs out after 1, 7 or 30 days.
+
+No partnership with any marketplace or authority is claimed.

@@ -28,3 +28,23 @@ export function onLastCase(listener: () => void) {
     window.removeEventListener("storage", listener);
   };
 }
+
+const DRAFT = "ainpath.story.";
+
+/** A half-typed story. It stays on this device until it is saved with the case, or the case is deleted. */
+export function storyDraft(caseId: string | null): string | null {
+  try {
+    return localStorage.getItem(DRAFT + (caseId ?? "new"));
+  } catch {
+    return null;
+  }
+}
+
+export function keepStoryDraft(caseId: string | null, text: string | null) {
+  try {
+    if (text) localStorage.setItem(DRAFT + (caseId ?? "new"), text);
+    else localStorage.removeItem(DRAFT + (caseId ?? "new"));
+  } catch {
+    /* private window: the text is still on the screen */
+  }
+}

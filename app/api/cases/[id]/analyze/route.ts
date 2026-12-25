@@ -10,7 +10,7 @@ export const maxDuration = 60;
 /** Streams one JSON object per line: agent progress events, then a final {done:true, case}. */
 export async function POST(req: Request, { params }: Ctx) {
   try {
-    rateLimit(req, "analyze", 20);
+    rateLimit(req, "analyze", 150);
     const c = await requireCase((await params).id);
     requireConsent(c);
     const enc = new TextEncoder();

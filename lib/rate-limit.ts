@@ -1,8 +1,8 @@
 import { HttpError } from "./http-error";
 
 /**
- * Small per-visitor limit so one person cannot spend the shared AI quota. Counts live in memory,
- * so on a multi-instance host each instance counts separately.
+ * A limit per internet address against runaway use. A whole hall or office can share one address, so the
+ * limits leave room for many people at once. Counts live in memory, each server instance has its own.
  */
 const hits = new Map<string, number[]>();
 

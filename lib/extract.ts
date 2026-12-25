@@ -56,21 +56,46 @@ export function cleanPdfPage(raw: string, page: number): EvidencePage {
   return { page, text: out.join("\n").trim(), confidence: Number(confidence.toFixed(2)) };
 }
 
+const OCR_LIMIT_MS = 30_000;
+let ocrDownUntil = 0;
+
+/**
+ * Reads the words in a picture without AI. The language files come from the internet, or from
+ * TESSERACT_LANG_PATH. When they cannot be loaded the library never answers and only calls
+ * errorHandler, so this ends the wait itself and does not try again for a minute.
+ */
 export async function extractImage(buf: Buffer): Promise<EvidencePage[]> {
+  if (Date.now() < ocrDownUntil) throw new Error("ocr-unavailable");
   const { createWorker } = await import("tesseract.js");
   const langPath = process.env.TESSERACT_LANG_PATH?.trim();
-  const worker = await createWorker("ben+eng", undefined, langPath ? { langPath, cacheMethod: "none" } : { cacheMethod: "readOnly" });
+  let giveUp: (why: Error) => void = () => {};
+  const failed = new Promise<never>((_, reject) => { giveUp = reject; });
+  failed.catch(() => {});
+  const timer = setTimeout(() => giveUp(new Error("ocr-timeout")), OCR_LIMIT_MS);
+  const making = createWorker("ben+eng", undefined, {
+    ...(langPath ? { langPath, cacheMethod: "none" } : { cacheMethod: "readOnly" }),
+    errorHandler: (e: unknown) => giveUp(new Error("ocr-failed: " + String(e).slice(0, 200))),
+  });
   try {
-    const { data } = await worker.recognize(buf);
-    return [
-      {
-        page: 1,
-        text: (data.text || "").trim(),
-        confidence: Math.max(0, Math.min(1, (data.confidence ?? 0) / 100)),
-      },
-    ];
+    const worker = await Promise.race([making, failed]).catch((e) => {
+      ocrDownUntil = Date.now() + 60_000;
+      void making.then((late) => late.terminate(), () => {});
+      throw e;
+    });
+    try {
+      const { data } = await Promise.race([worker.recognize(buf), failed]);
+      return [
+        {
+          page: 1,
+          text: (data.text || "").trim(),
+          confidence: Math.max(0, Math.min(1, (data.confidence ?? 0) / 100)),
+        },
+      ];
+    } finally {
+      await worker.terminate();
+    }
   } finally {
-    await worker.terminate();
+    clearTimeout(timer);
   }
 }
 

@@ -27,7 +27,7 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   try {
-    rateLimit(req, "create", 20);
+    rateLimit(req, "create", 150);
     const body = Body.parse(await req.json().catch(() => ({})));
     const c = await createCase(body);
     return ok(toView(c), 201);

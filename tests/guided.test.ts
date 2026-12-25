@@ -32,7 +32,9 @@ describe("the one next action", () => {
       for (const prior_action of ["", "none", "seller_contacted", "platform_return_pending", "platform_return_rejected"])
         for (const chat_context of ["", "unclear", "address_confirmation", "substitution_approval"]) {
           const c = make(channel, { ...items, prior_action, chat_context, rejection_reason: "substitute_approved" });
-          expect(buildRoadmap(c).steps.map((s) => s.id)).toContain(act(c).stepId);
+          // Outside its scope the first thing is a phone call, which is not a step of a path.
+          if (channel === "other") expect(act(c).stepId).toBe("");
+          else expect(buildRoadmap(c).steps.map((s) => s.id)).toContain(act(c).stepId);
         }
   });
 });

@@ -384,9 +384,9 @@ export const en = {
     assumptions: "Assumptions",
     next: "Next check",
     open: "Open the original",
-    verified: "Citation verified",
-    unresolved: "Unresolved",
-    review: "Needs review",
+    verified: "Matches the original",
+    unresolved: "Not confirmed",
+    review: "Check the original law",
     officialText: "Official text",
     paraphrase: "Paraphrase. Verify against the official source.",
     unresolvedTitle: "Unresolved, not counted as verified",
@@ -448,7 +448,7 @@ export const en = {
     buyerD: "For you. Editable text to paste into a platform portal or DNCRP.",
     index: "Evidence index",
     indexD: "A list of your files with fingerprints.",
-    memoDl: "Reviewer memo",
+    memoDl: "The full case, with its sources",
     memoD: "For a lawyer or volunteer. Sources and quotes included.",
     html: "Open / print (HTML)",
     md: "Download (Markdown)",
@@ -502,7 +502,7 @@ export const en = {
   },
   footer: {
     line1: "AinPath is a demonstration built for the International AI Builders Congress 2026.",
-    line2: "Not legal advice. Fictional records only. No partnership with any platform or authority is claimed.",
+    line2: "Not legal advice. The examples are made up. No partnership with any platform or authority is claimed.",
   },
 };
 
@@ -895,9 +895,9 @@ export const bn: Dict = {
     assumptions: "অনুমান",
     next: "পরবর্তী যাচাই",
     open: "মূলটি খুলুন",
-    verified: "উদ্ধৃতি যাচাইকৃত",
-    unresolved: "অমীমাংসিত",
-    review: "পর্যালোচনা দরকার",
+    verified: "মূলের সঙ্গে মিলেছে",
+    unresolved: "নিশ্চিত নয়",
+    review: "মূল আইন মিলিয়ে নিন",
     officialText: "সরকারি পাঠ",
     paraphrase: "সারসংক্ষেপ। সরকারি উৎসের সঙ্গে মিলিয়ে নিন।",
     unresolvedTitle: "অমীমাংসিত, যাচাইকৃত হিসেবে গণ্য নয়",
@@ -959,7 +959,7 @@ export const bn: Dict = {
     buyerD: "আপনার জন্য। প্ল্যাটফর্ম পোর্টাল বা ডিএনসিআরপি-তে পেস্ট করার সম্পাদনাযোগ্য লেখা।",
     index: "প্রমাণের সূচি",
     indexD: "ফিঙ্গারপ্রিন্টসহ আপনার ফাইলের তালিকা।",
-    memoDl: "পর্যালোচক স্মারক",
+    memoDl: "পুরো কেস, উৎসসহ",
     memoD: "আইনজীবী বা স্বেচ্ছাসেবকের জন্য। উৎস ও উদ্ধৃতিসহ।",
     html: "খুলুন / প্রিন্ট (এইচটিএমএল)",
     md: "ডাউনলোড (মার্কডাউন)",
@@ -1013,7 +1013,7 @@ export const bn: Dict = {
   },
   footer: {
     line1: "আইনপথ ইন্টারন্যাশনাল এআই বিল্ডারস কংগ্রেস ২০২৬-এর জন্য বানানো একটি ডেমো।",
-    line2: "আইনি পরামর্শ নয়। শুধু কাল্পনিক রেকর্ড। কোনো প্ল্যাটফর্ম বা কর্তৃপক্ষের সঙ্গে অংশীদারিত্ব দাবি করা হচ্ছে না।",
+    line2: "আইনি পরামর্শ নয়। উদাহরণগুলো বানানো। কোনো প্ল্যাটফর্ম বা কর্তৃপক্ষের সঙ্গে অংশীদারিত্ব দাবি করা হচ্ছে না।",
   },
 };
 
