@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api";
 import { HttpError, invalidateAnalysis, requireCase, toView } from "@/lib/cases";
 import { saveCase } from "@/lib/db";
+import { CONSENT_VERSION } from "@/lib/llm";
 
 const Body = z.object({
   processingMode: z.enum(["LOCAL_OFFLINE", "CLOUD_REGIONAL"]).default("LOCAL_OFFLINE"),
@@ -36,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     c.processingMode = body.processingMode;
     c.retentionExpiresAt = new Date(Date.now() + body.retentionDays * 86400000).toISOString();
     c.consent = {
-      version: "pdpa2026-v1.1",
+      version: CONSENT_VERSION,
       processingMode: body.processingMode,
       cloudRegion: null,
       purposes: ["ocr_extraction", "legal_triage", "draft_generation"],

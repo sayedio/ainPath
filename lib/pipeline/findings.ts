@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Authority, Bi, CaseRecord, Evidence, Finding, AgentRun } from "../types";
-import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE } from "../llm";
-import { normForMatch, usableEvidenceText } from "../extract";
+import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
+import { normForMatch, usableEvidenceText } from "../text";
 import { allAuthorities, getAuthority, searchAuthorities } from "../db";
 
 export interface TermPage {
@@ -196,16 +196,6 @@ const ReviewSchema = z.object({
   ),
 });
 
-async function withRetry<T>(call: (hint?: string) => Promise<unknown>, schema: z.ZodType<T>): Promise<T> {
-  try {
-    return schema.parse(await call());
-  } catch (e) {
-    if (e instanceof LLMError && e.message !== "bad-json") throw e;
-    // one structured retry, with the failure named
-    return schema.parse(await call("Your previous output was invalid JSON for the required schema. Return only the schema."));
-  }
-}
-
 function retrieve(c: CaseRecord): Authority[] {
   const text = termPages(c).map((p) => p.text).join(" ");
   const hits = searchAuthorities(
@@ -230,6 +220,7 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
   const info = llmInfo(c);
   const hash = termsHash(c);
   let candidates: Finding[] = [];
+  let answered: Answered | undefined;
   let status: AgentRun["status"] = "done";
   let note: string | undefined;
 
@@ -252,19 +243,19 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
         remaining -= text.length;
         excerpts.push({ evidence_id: p.evidenceId, page: p.page, text });
       }
-      const out = await withRetry(
-        (hint) => llmJson<unknown>(c, {
+      const out = await llmJson(c, {
+          schema: ResearchSchema,
+          onAnswer: (a) => { answered = a; },
           system: "Review online-shopping terms for possible delivery, privacy and warranty risks in Bangladesh. " +
             UNTRUSTED_NOTE + " Distinguish possible risks from legal conclusions. " +
             " Cite only the supplied authorities and quote both policy passages and uploaded clauses verbatim. " +
             " Locate each quote by exact evidence_id and page. Include a second anchor for conflicting clauses. " +
             ' Return {"findings":[{"title_en","title_bn","risk_en","risk_bn","anchor":{"evidence_id","page","quote"},' +
-            '"second_anchor":{"evidence_id","page","quote"} or null,"authority_id","authority_quote"}]}. ' + (hint ?? ""),
+            '"second_anchor":{"evidence_id","page","quote"} or null,"authority_id","authority_quote"}]}. ' +
+            " At most 3 findings. Keep each risk to one sentence.",
           user: JSON.stringify({ authorities: authText, evidence: excerpts }),
-          timeoutMs: 7_000,
-        }),
-        ResearchSchema,
-      );
+          timeoutMs: 15_000,
+        });
       const toAnchor = (a: z.infer<typeof SourceQuote>): Anchor => ({ evidenceId: a.evidence_id, page: a.page, quote: a.quote });
       candidates = out.findings.flatMap((f): Finding[] => {
         const a = auths.find((authority) => authority.id === f.authority_id);
@@ -313,7 +304,8 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
     run: {
       agent: "research",
       status,
-      model: status === "fallback" ? "rules" : info.model,
+      model: status === "fallback" ? "rules" : answered?.model ?? info.model,
+      savedAt: status === "fallback" ? undefined : answered?.savedAt,
       inputHash: hash,
       ms: Date.now() - t0,
       note,
@@ -331,6 +323,7 @@ export async function runReview(
   let status: AgentRun["status"] = "done";
   let note: string | undefined;
   const needs = findings;
+  let answered: Answered | undefined;
   const byId = new Map<string, z.infer<typeof ReviewSchema>["reviews"][number]>();
 
   if (needs.length && info.enabled) {
@@ -341,16 +334,14 @@ export async function runReview(
         clauses: [f.anchor.quote, f.secondAnchor?.quote].filter(Boolean),
         authority: getAuthority(f.authorityIds[0])?.passage,
       }));
-      const out = await withRetry(
-        (hint) =>
-          llmJson<unknown>(c, {
+      const out = await llmJson(c, {
+            schema: ReviewSchema,
+            onAnswer: (a) => { answered = a; },
             system: `You are a sceptical reviewer. For each finding, give the strongest counterargument or exception, the assumptions the finding rests on, and the next fact to check. Do not remove the finding. Each field in English and Bangla, one or two sentences. ${UNTRUSTED_NOTE}
-Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_en","assumptions_bn","next_check_en","next_check_bn"}]}. ${hint ?? ""}`,
+Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_en","assumptions_bn","next_check_en","next_check_bn"}]}.`,
             user: JSON.stringify(body),
-            timeoutMs: 7_000,
-          }),
-        ReviewSchema
-      );
+            timeoutMs: 15_000,
+          });
       out.reviews.forEach((r) => byId.set(r.id, r));
       if (needs.some((f) => !byId.has(f.id))) {
         status = "fallback";
@@ -392,7 +383,7 @@ Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_e
   });
   return {
     findings: done,
-    run: { agent: "review", status, model: status === "fallback" ? "rules" : info.model, inputHash: sha(findings.map((f) => f.id + f.anchor.quote).join()).slice(0, 12), ms: Date.now() - t0, note, at: new Date().toISOString() },
+    run: { agent: "review", status, model: status === "fallback" ? "rules" : answered?.model ?? info.model, savedAt: status === "fallback" ? undefined : answered?.savedAt, inputHash: sha(findings.map((f) => f.id + f.anchor.quote).join()).slice(0, 12), ms: Date.now() - t0, note, at: new Date().toISOString() },
   };
 }
 

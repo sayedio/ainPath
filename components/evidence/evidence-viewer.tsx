@@ -63,7 +63,9 @@ export function EvidenceViewer({
         <Stamp tone={avgConf < 0.75 ? "warn" : "ok"}>
           {evidence.extraction === "ocr"
             ? `OCR · ${Math.round(avgConf * 100)}%`
-            : evidence.extraction === "text"
+            : evidence.extraction === "vision"
+              ? "AI"
+              : evidence.extraction === "text"
               ? "Born-digital · 99%"
               : evidence.extraction}
         </Stamp>

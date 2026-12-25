@@ -43,7 +43,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
   if (error || !data) return <CaseMissing />;
 
   const needsConsent = !data.consent || !!data.consent.withdrawnAt ||
-    (data.processingMode === "CLOUD_REGIONAL" && data.consent.version !== "pdpa2026-v1.1");
+    (data.processingMode === "CLOUD_REGIONAL" && data.consent.version !== "pdpa2026-v1.2");
 
   async function onConsent(opts: {
     processingMode: ProcessingMode;
@@ -254,7 +254,7 @@ function EvidenceCard({
           <p className="truncate font-medium">{ev.filename}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {fmt(copy.pagesN, { n: ev.pages.length })} · {(ev.bytes / 1024).toFixed(0)} KB ·{" "}
-            {ev.extraction === "ocr" ? copy.ocr : copy.textExt}
+            {ev.extraction === "ocr" || ev.extraction === "vision" ? copy.ocr : copy.textExt}
             {ev.corrected ? ` · ${copy.corrected}` : ""}
           </p>
         </div>

@@ -22,7 +22,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "verbatim",
     passage:
@@ -43,7 +43,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "verbatim",
     passage:
@@ -65,7 +65,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "paraphrase",
     passage:
@@ -85,7 +85,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "verbatim",
     passage:
@@ -106,12 +106,12 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "paraphrase",
     passage:
-      "A Magistrate cannot take cognizance unless a charge sheet is submitted within 90 days of a s.60 complaint. Shown as NOT_APPLICABLE until a DNCRP complaint is filed.",
-    neighbours: "VERIFY Bangla wording against bdlaws.",
+      "A Magistrate cannot take cognizance unless a charge sheet is submitted within 90 days of a s.60 complaint.",
+    neighbours: "Checked against the official Bangla text on 25 December 2026.",
   },
   {
     id: "CRPA-66",
@@ -126,7 +126,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "paraphrase",
     passage:
@@ -146,7 +146,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Act No. 26 of 2009",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/act-print-1014.html",
     urlStatus: "OK",
     textKind: "paraphrase",
     passage:
@@ -337,7 +337,7 @@ export const AUTHORITIES: Authority[] = [
     jurisdiction: "Bangladesh",
     version: "Enacted 2026 — VERIFY Gazette text",
     dateChecked: CHECKED,
-    url: "http://bdlaws.minlaw.gov.bd/",
+    url: "https://bdlaws.minlaw.gov.bd/",
     urlStatus: "OK",
     textKind: "paraphrase",
     passage:

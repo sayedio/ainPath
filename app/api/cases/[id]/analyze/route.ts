@@ -2,13 +2,15 @@ import { fail, type Ctx } from "@/lib/api";
 import { HttpError, requireCase, requireConsent, toView } from "@/lib/cases";
 import { saveCase } from "@/lib/db";
 import { runPipeline } from "@/lib/pipeline";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /** Streams one JSON object per line: agent progress events, then a final {done:true, case}. */
-export async function POST(_r: Request, { params }: Ctx) {
+export async function POST(req: Request, { params }: Ctx) {
   try {
+    rateLimit(req, "analyze", 20);
     const c = await requireCase((await params).id);
     requireConsent(c);
     const enc = new TextEncoder();

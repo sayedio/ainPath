@@ -6,6 +6,7 @@ import type {
   FactKey,
   FactStatus,
   Lang,
+  LetterTarget,
   PaymentChannel,
   ProcessingMode,
 } from "./types";
@@ -82,6 +83,9 @@ export async function patchCase(
     lang?: Lang;
     facts?: { key: FactKey; value?: string; status?: FactStatus; pick?: boolean }[];
     approved?: boolean;
+    paymentChannel?: PaymentChannel;
+    letter?: { target: LetterTarget; lang: Lang; text: string | null };
+    filing?: { target: LetterTarget; date: string | null; ref?: string };
     reporter?: {
       fullName: string;
       mobile: string;

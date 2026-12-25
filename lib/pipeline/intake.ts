@@ -1,7 +1,11 @@
 import { z } from "zod";
 import type { AgentRun, CaseRecord, Evidence, Fact, FactKey, IntakeCandidate } from "../types";
-import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE } from "../llm";
-import { isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../extract";
+import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
+import { classifyChat } from "../chat";
+import { DATE_KEYS, FACT_OPTIONS } from "../facts";
+import { findDates, isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../text";
+
+export { classifyChat, type ChatContext } from "../chat";
 
 export const FACT_KEYS: FactKey[] = [
   "item_ordered",
@@ -16,39 +20,11 @@ export const FACT_KEYS: FactKey[] = [
   "delivery_estimate_in_order",
 ];
 
-const DATE_KEYS: FactKey[] = ["order_date", "delivery_date"];
-export type ChatContext = "address_confirmation" | "substitution_approval" | "unclear" | "none";
-
-export function classifyChat(text: string): ChatContext {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\[[^\]]*\]\s*/, "").trim());
-  const speaker = /^([^:]{1,60}):\s*(.+)/u;
-  const buyer = /^(buyer|customer|ক্রেতা)$/iu;
-  const affirmative = /^(yes|yeah|yep|ok|okay|sure|confirm(?:ed)?|হ্যাঁ|জি|ঠিক আছে|হুম|hya|hae|thik ache)(?=$|[\s.,!?।])/iu;
-  const substitution = /substitut|instead|out of stock|alternative|বিকল্প|স্টকে নেই|bodole|onno model/i;
-  const address = /address|ঠিকানা|thikana/i;
-  let sawAff = false;
-  let context: ChatContext = "none";
-  let previous = "";
-  for (const line of lines) {
-    const turn = line.match(speaker);
-    if (!turn) continue;
-    if (!buyer.test(turn[1].trim())) {
-      previous = turn[2];
-      continue;
-    }
-    if (affirmative.test(turn[2])) {
-      sawAff = true;
-      const sub = substitution.test(previous);
-      const addr = address.test(previous);
-      if (sub && addr) return "unclear";
-      const next = sub ? "substitution_approval" : addr ? "address_confirmation" : "none";
-      if (next !== "none" && context !== "none" && next !== context) return "unclear";
-      if (next !== "none") context = next;
-    }
-    previous = "";
-  }
-  if (context !== "none") return context;
-  return sawAff ? "unclear" : "none";
+/** First date on a line that names it, skipping promised or estimated dates. */
+function datesOnLines(text: string, label: RegExp): string[] {
+  return text.split(/\r?\n/)
+    .filter((l) => label.test(l) && !/estimated|expected|will (arrive|be)|deliver(y|ed)? by|আনুমানিক|সম্ভাব্য/i.test(l))
+    .flatMap((l) => findDates(l).slice(0, 1));
 }
 
 const firstMatch = (t: string, re: RegExp) => t.match(re)?.[1]?.trim();
@@ -68,8 +44,8 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const order = normalizeDigits(joined(ev, ["order"]));
   const delivery = normalizeDigits(joined(ev, ["delivery"]));
   const deliveryDates = ev.filter((e) => e.kind === "delivery").flatMap((e) =>
-    [...normalizeDigits(joined([e], ["delivery"])).matchAll(/(?:Delivered|Delivery date|ডেলিভারির তারিখ|বিতরণের তারিখ)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/giu)]
-      .filter((m) => isCalendarDate(m[1])).map((m) => ({ value: m[1], evidenceIds: [e.id] }))
+    datesOnLines(joined([e], ["delivery"]), /deliver|received on|ডেলিভারি|বিতরণ|পৌঁছে/iu)
+      .map((value) => ({ value, evidenceIds: [e.id] }))
   );
   const rej = joined(ev, ["rejection"]);
   const chat = joined(ev, ["chat"]);
@@ -77,11 +53,10 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const put = (k: FactKey, v: string | undefined, kinds: Evidence["kind"][]) => {
     if (v) out[k] = { value: v, evidenceIds: ids(ev, kinds) };
   };
-  put("item_ordered", firstMatch(order, /(?:Item ordered|অর্ডার করা পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
-  put("seller", firstMatch(order, /(?:Seller|বিক্রেতা)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
-  const orderDate = firstMatch(order, /(?:Order date|অর্ডারের তারিখ)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/iu);
-  if (orderDate && isCalendarDate(orderDate)) put("order_date", orderDate, ["order"]);
-  put("item_received", firstMatch(delivery, /(?:Item delivered|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["delivery"]);
+  put("item_ordered", firstMatch(order, /(?:Item ordered|Product|অর্ডার করা পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
+  put("seller", firstMatch(order, /(?:Seller|Sold by|Shop|বিক্রেতা)(?:[ \t]*[:：][ \t]*|[ \t]+)(.+)/iu), ["order"]);
+  put("order_date", datesOnLines(order, /order date|ordered on|placed on|অর্ডারের তারিখ/iu)[0], ["order"]);
+  put("item_received", firstMatch(delivery, /(?:Item delivered|Item in box|Item received|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["delivery"]);
   out.delivery_date = deliveryDates[0];
   out.delivery_date_alt = deliveryDates.find((d) => d.value !== deliveryDates[0].value);
 
@@ -98,8 +73,9 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
     out.prior_action = { value: "platform_return_rejected", evidenceIds: ids(ev, ["rejection"]) };
   }
   if (chat.trim()) {
+    const seller = out.seller?.value ?? (c.facts.find((f) => f.key === "seller")?.value || undefined);
     const contexts = ev.filter((e) => e.kind === "chat")
-      .map((e) => ({ id: e.id, context: classifyChat(joined([e], ["chat"])) }))
+      .map((e) => ({ id: e.id, context: classifyChat(joined([e], ["chat"]), seller) }))
       .filter((entry) => entry.context !== "none");
     const unique = new Set(contexts.map((entry) => entry.context));
     out.chat_context = { value: unique.size > 1 ? "unclear" : contexts[0]?.context ?? "none", evidenceIds: contexts.map((entry) => entry.id) };
@@ -110,19 +86,11 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   if (ev.length) out.has_receipt = { value: hasReceipt ? "yes" : "no", evidenceIds: ids(ev, ["receipt", "order"]) };
 
   if (order.trim()) {
-    const has = /(estimated|expected) delivery|deliver(y|ed) by|delivery date/i.test(order);
+    const has = /(estimated|expected) (delivery|arrival)|deliver(y|ed) by|delivery date|will arrive|arrives? by/i.test(order);
     out.delivery_estimate_in_order = { value: has ? "yes" : "no", evidenceIds: ids(ev, ["order"]) };
   }
   return out;
 }
-
-const ENUMS: Partial<Record<FactKey, string[]>> = {
-  rejection_reason: ["substitute_approved", "item_as_described", "outside_window", "other", "none"],
-  prior_action: ["none", "platform_return_rejected", "platform_return_pending", "seller_contacted"],
-  has_receipt: ["yes", "no"],
-  chat_context: ["address_confirmation", "substitution_approval", "unclear", "none"],
-  delivery_estimate_in_order: ["yes", "no"],
-};
 
 const IntakeSchema = z.object({
   facts: z.array(z.object({
@@ -159,7 +127,7 @@ async function modelCandidates(c: CaseRecord) {
         evidenceIds: [e.id],
       }))),
   ].filter((source) => source.text.trim()).slice(0, 16);
-  const hash = sha(JSON.stringify(["intake-v2", modelFingerprint(c), sources]));
+  const hash = sha(JSON.stringify(["intake-v3", modelFingerprint(c), sources]));
   const previous = c.pipelineCache?.intake;
   if (previous?.hash === hash) return { ...previous, reused: true };
 
@@ -168,27 +136,31 @@ async function modelCandidates(c: CaseRecord) {
   const candidates: Partial<Record<FactKey, Cand>> = {};
   let note = sources.length ? "model-disabled" : "no-source-text";
   let usedModel = false;
+  let answered: Answered | undefined;
   let reusable = !info.enabled || !sources.length;
 
   if (info.enabled && sources.length) {
     try {
-      const raw = await llmJson<unknown>(c, {
+      const raw = await llmJson(c, {
+        schema: IntakeSchema,
+        onAnswer: (a) => { answered = a; },
         system: "Extract explicitly stated facts from an online-shopping dispute. Understand English, Bangla, and romanized Bangla. " + UNTRUSTED_NOTE +
           " Output {\"facts\":[{\"key\",\"value\",\"source\",\"quote\"}]}. Quote a verbatim line from that exact source. " +
-          " Omit unmentioned values. Use YYYY-MM-DD only for unambiguous dates. Allowed keys: " + FACT_KEYS.join(", ") +
-          ". Allowed enum values: " + JSON.stringify(ENUMS) + ". Do not interpret an address confirmation as substitution approval.",
+          " Omit unmentioned values. Write dates as YYYY-MM-DD, reading numeric dates day first. Never fill in a missing year. " +
+          " delivery_date is only a completed delivery, never an estimate. Allowed keys: " + FACT_KEYS.join(", ") +
+          ". Allowed enum values: " + JSON.stringify(FACT_OPTIONS) + ". Do not interpret an address confirmation as substitution approval.",
         user: JSON.stringify(sources.map(({ id, text, ...rest }) => ({ id, text, kind: "kind" in rest ? rest.kind : "story" }))),
       });
-      for (const fact of IntakeSchema.parse(raw).facts) {
+      for (const fact of raw.facts) {
         if (!FACT_KEYS.includes(fact.key as FactKey)) continue;
         const key = fact.key as FactKey;
         const source = sources.find((entry) => entry.id === fact.source);
         const quote = normForMatch(fact.quote);
         if (!source || !quote || !normForMatch(source.text).includes(quote)) continue;
         const value = normalizeDigits(fact.value);
-        const allowed = ENUMS[key];
+        const allowed = FACT_OPTIONS[key];
         if (allowed && !allowed.includes(value)) continue;
-        if (DATE_KEYS.includes(key) && (!isCalendarDate(value) || !quote.includes(value))) continue;
+        if (DATE_KEYS.includes(key) && !findDates(fact.quote).includes(value)) continue;
         if (!allowed && !DATE_KEYS.includes(key) && !quote.includes(normForMatch(value))) continue;
         const old = candidates[key];
         if (old && old.evidenceIds.length >= source.evidenceIds.length) continue;
@@ -208,7 +180,8 @@ async function modelCandidates(c: CaseRecord) {
   const run: AgentRun = {
     agent: "intake",
     status: usedModel ? "done" : "fallback",
-    model: usedModel ? info.model : "rules",
+    model: usedModel ? answered?.model ?? info.model : "rules",
+    savedAt: usedModel ? answered?.savedAt : undefined,
     inputHash: hash,
     ms: Date.now() - t0,
     note,

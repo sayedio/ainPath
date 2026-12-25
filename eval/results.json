@@ -1,0 +1,422 @@
+{
+ "summary": {
+  "date": "2026-12-25",
+  "vision": {
+   "textFound": 41,
+   "textAndSide": 39,
+   "messages": 44,
+   "replyContext": 11,
+   "screenshots": 12,
+   "readByModel": 11
+  },
+  "ocr": {
+   "textFound": 32,
+   "textAndSide": 0,
+   "messages": 44,
+   "replyContext": 2,
+   "screenshots": 12,
+   "readByModel": 0
+  },
+  "ai": {
+   "right": 32,
+   "wrong": 0,
+   "empty": 3,
+   "facts": 35
+  },
+  "rules": {
+   "right": 24,
+   "wrong": 0,
+   "empty": 11,
+   "facts": 35
+  }
+ },
+ "vision": [
+  {
+   "id": "messenger-refused-bn",
+   "reader": "vision",
+   "messages": 5,
+   "textFound": 5,
+   "sideRight": 5,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-agreed-bn",
+   "reader": "vision",
+   "messages": 4,
+   "textFound": 4,
+   "sideRight": 4,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-address-banglish",
+   "reader": "vision",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-sub-banglish",
+   "reader": "vision",
+   "messages": 4,
+   "textFound": 4,
+   "sideRight": 4,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-address-en",
+   "reader": "vision",
+   "messages": 4,
+   "textFound": 4,
+   "sideRight": 4,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-sub-en",
+   "reader": "vision",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-refused-en",
+   "reader": "vision",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-mixed-en",
+   "reader": "vision",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-two-questions-bn",
+   "reader": "vision",
+   "messages": 4,
+   "textFound": 4,
+   "sideRight": 4,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-address-bn",
+   "reader": "vision",
+   "messages": 4,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-noreply-en",
+   "reader": "vision",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 3,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-sub-mixed",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": false
+  }
+ ],
+ "ocr": [
+  {
+   "id": "messenger-refused-bn",
+   "reader": "ocr",
+   "messages": 5,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "messenger-agreed-bn",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "messenger-address-banglish",
+   "reader": "ocr",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "messenger-sub-banglish",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "whatsapp-address-en",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 4,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "whatsapp-sub-en",
+   "reader": "ocr",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "whatsapp-refused-en",
+   "reader": "ocr",
+   "messages": 3,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": true
+  },
+  {
+   "id": "whatsapp-mixed-en",
+   "reader": "ocr",
+   "messages": 3,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "whatsapp-two-questions-bn",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "whatsapp-address-bn",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 3,
+   "sideRight": 0,
+   "contextRight": false
+  },
+  {
+   "id": "messenger-noreply-en",
+   "reader": "ocr",
+   "messages": 3,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": true
+  },
+  {
+   "id": "messenger-sub-mixed",
+   "reader": "ocr",
+   "messages": 4,
+   "textFound": 2,
+   "sideRight": 0,
+   "contextRight": false
+  }
+ ],
+ "ai": [
+  {
+   "id": "bn-labelled",
+   "model": "openai/gpt-oss-120b",
+   "right": 3,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "en-app-order",
+   "model": "openai/gpt-oss-120b",
+   "right": 5,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "banglish-story",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": [
+    "item_received"
+   ]
+  },
+  {
+   "id": "bn-story",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": [
+    "item_received",
+    "seller"
+   ]
+  },
+  {
+   "id": "en-story",
+   "model": "openai/gpt-oss-120b",
+   "right": 4,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "rejection-window",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "rejection-substitute-bn",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "estimate-is-not-delivery",
+   "model": "openai/gpt-oss-120b",
+   "right": 4,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "slash-dates",
+   "model": "openai/gpt-oss-120b",
+   "right": 3,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "no-year",
+   "model": "openai/gpt-oss-120b",
+   "right": 1,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "bn-delivery",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "injection",
+   "model": "openai/gpt-oss-120b",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  }
+ ],
+ "rules": [
+  {
+   "id": "bn-labelled",
+   "model": "rules",
+   "right": 3,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "en-app-order",
+   "model": "rules",
+   "right": 4,
+   "wrong": [],
+   "empty": [
+    "item_ordered"
+   ]
+  },
+  {
+   "id": "banglish-story",
+   "model": "rules",
+   "right": 1,
+   "wrong": [],
+   "empty": [
+    "item_ordered",
+    "item_received"
+   ]
+  },
+  {
+   "id": "bn-story",
+   "model": "rules",
+   "right": 1,
+   "wrong": [],
+   "empty": [
+    "item_ordered",
+    "item_received",
+    "seller"
+   ]
+  },
+  {
+   "id": "en-story",
+   "model": "rules",
+   "right": 0,
+   "wrong": [],
+   "empty": [
+    "item_ordered",
+    "item_received",
+    "seller",
+    "prior_action"
+   ]
+  },
+  {
+   "id": "rejection-window",
+   "model": "rules",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "rejection-substitute-bn",
+   "model": "rules",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "estimate-is-not-delivery",
+   "model": "rules",
+   "right": 4,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "slash-dates",
+   "model": "rules",
+   "right": 2,
+   "wrong": [],
+   "empty": [
+    "seller"
+   ]
+  },
+  {
+   "id": "no-year",
+   "model": "rules",
+   "right": 1,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "bn-delivery",
+   "model": "rules",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  },
+  {
+   "id": "injection",
+   "model": "rules",
+   "right": 2,
+   "wrong": [],
+   "empty": []
+  }
+ ]
+}

@@ -104,8 +104,8 @@ export function applyHierarchyToFinding(
     next = {
       ...next,
       statusReason: {
-        en: `${next.statusReason.en} VERIFY: authority ${primary.id} awaits legal reviewer sign-off.`,
-        bn: `${next.statusReason.bn} VERIFY: কর্তৃপক্ষ ${primary.id} আইনি পর্যালোচকের অনুমোদন অপেক্ষমাণ।`,
+        en: `${next.statusReason.en} A legal reviewer has not yet checked this source.`,
+        bn: `${next.statusReason.bn} এই উৎসটি আইনি পর্যালোচকের দেখা বাকি।`,
       },
     };
   }

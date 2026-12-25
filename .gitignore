@@ -47,3 +47,9 @@ next-env.d.ts
 # Local case records
 *.sqlite
 *.sqlite-*
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# playwright output
+/test-results/

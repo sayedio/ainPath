@@ -49,7 +49,7 @@ export async function runPipeline(c: CaseRecord, emit: Emit): Promise<CaseRecord
   start("deadlines");
   const timingFacts = c.facts.filter((f) => ["delivery_date", "delivery_date_alt"].includes(f.key))
     .map(({ key, value, status }) => ({ key, value, status }));
-  const deadlineHash = hash(["deadlines-v2", c.channel, c.paymentChannel, todayIso(now), timingFacts, corpusHash]);
+  const deadlineHash = hash(["deadlines-v3", c.channel, c.paymentChannel, c.filings ?? [], todayIso(now), timingFacts, corpusHash]);
   const roadmapHash = hash(["roadmap-v2", deadlineHash, c.facts.map(({ key, status, value }) => [key, status, value])]);
   const oldRoadmap = cache.roadmap;
   const reuseDeadlines = oldRoadmap?.deadlineHash === deadlineHash;

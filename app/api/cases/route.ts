@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api";
 import { createCase } from "@/lib/cases";
 import { toView } from "@/lib/cases";
+import { rateLimit } from "@/lib/rate-limit";
 
 const Body = z.object({
   lang: z.enum(["bn", "en"]).default("en"),
@@ -26,6 +27,7 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   try {
+    rateLimit(req, "create", 20);
     const body = Body.parse(await req.json().catch(() => ({})));
     const c = await createCase(body);
     return ok(toView(c), 201);

@@ -8,7 +8,9 @@ import type {
   Roadmap,
   RouteStep,
 } from "./types";
-import { normForMatch, usableEvidenceText } from "./extract";
+import { readChat, type ChatReading } from "./chat";
+import { toBnDigits } from "./bn-format";
+import { isCalendarDate, normForMatch } from "./text";
 import { addDaysIso, buildDeadlineClocks, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
 
@@ -59,8 +61,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
     return {
       routeId: "out_of_scope",
       headline: {
-        en: "This case is outside what AinPath can route today.",
-        bn: "এই মামলাটি আজ আইনপথের রুটিংয়ের আওতার বাইরে।",
+        en: "AinPath cannot show a path for this kind of case yet.",
+        bn: "আইনপথ এখনো এ ধরনের কেসের পথ দেখাতে পারে না।",
       },
       clocks,
       deadline: dl,
@@ -98,7 +100,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           }
         : {
             en: `Order records say "${ordered || "—"}"; the delivery record says "${received || "—"}". Keep both identifiers side by side.`,
-            bn: `অর্ডারে লেখা "${ordered || "—"}"; ডেলিভারি রেকর্ডে "${received || "—"}"। দুটি শনাক্তকারী পাশাপাশি রাখুন।`,
+            bn: `অর্ডারে লেখা "${ordered || "—"}"; ডেলিভারি রেকর্ডে "${received || "—"}"। দুটি নাম পাশাপাশি রাখুন।`,
           },
     attach: [ATT.order, ATT.delivery],
     authorityIds: [],
@@ -106,13 +108,13 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
 
   if (c.channel === "daraz") {
     const dd = fact(c, "delivery_date");
-    const windowEnd = dd?.value ? addDaysIso(dd.value, 14) : "";
+    const windowEnd = dd?.value && isCalendarDate(dd.value) ? addDaysIso(dd.value, 14) : "";
     const left = windowEnd ? daysBetween(todayIso(now), windowEnd) : null;
     const winNote: Bi | undefined =
       dd?.status === "confirmed" && left !== null
         ? left >= 0
-          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${left} day(s) left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${left} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
-          : { en: `The published 14-day window ended about ${-left} day(s) ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${-left} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
+          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${left} day(s) left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${toBnDigits(left)} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
+          : { en: `The published 14-day window ended about ${-left} day(s) ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${toBnDigits(-left)} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
         : { en: "Many marketplaces publish a 14-day window from delivery; confirm your delivery date to see where you stand.", bn: "অনেক মার্কেটপ্লেস ডেলিভারি থেকে ১৪ দিনের সময়সীমা প্রকাশ করে; আপনি কোথায় আছেন দেখতে ডেলিভারির তারিখ নিশ্চিত করুন।" };
 
     if (prior === "none" || prior === "") {
@@ -126,7 +128,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           en: "In the marketplace app or site: My Orders → Return/Refund → choose “I received the wrong item”. Add photos of the box label and the item.",
           bn: "মার্কেটপ্লেস অ্যাপ বা সাইটে: My Orders → Return/Refund → “I received the wrong item” বেছে নিন। বক্সের লেবেল ও পণ্যের ছবি যোগ করুন।",
         },
-        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
         attach: [ATT.order, ATT.delivery],
         caveat: winNote,
         authorityIds: ["DARAZ-RETURN"],
@@ -144,7 +146,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
             en: "The rejection says you approved a substitute, but the message you replied to asked you to confirm an address. Quote the timestamped lines and ask for the rejection to be reviewed against them.",
             bn: "বাতিলের কারণে বলা হয়েছে আপনি বিকল্প মেনেছেন, কিন্তু আপনি যে বার্তার উত্তর দিয়েছেন সেটি ঠিকানা নিশ্চিত করতে বলেছিল। সময়সহ লাইনগুলো উদ্ধৃত করে পর্যালোচনার অনুরোধ করুন।",
           },
-          where: { label: { en: "Platform customer care (in-app chat)", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার (অ্যাপে চ্যাট)" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+          where: { label: { en: "Platform customer care (in-app chat)", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার (অ্যাপে চ্যাট)" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
           attach: [ATT.reject, ATT.chat, ATT.order, ATT.delivery],
           caveat: winNote,
           authorityIds: ["DARAZ-RETURN"],
@@ -190,7 +192,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
             en: "Compare the stated reason with your order and delivery records, then answer that specific reason through platform customer care.",
             bn: "উল্লেখিত কারণ আপনার অর্ডার ও ডেলিভারি রেকর্ডের সঙ্গে মিলিয়ে নিন, তারপর সেই নির্দিষ্ট কারণের জবাব কাস্টমার কেয়ারের মাধ্যমে দিন।",
           },
-          where: { label: { en: "Platform customer care", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+          where: { label: { en: "Platform customer care", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
           attach: [ATT.reject, ATT.order, ATT.delivery],
           caveat: winNote,
           authorityIds: ["DARAZ-RETURN"],
@@ -204,7 +206,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
         label: labelFor(c, ["prior_action"]),
         title: { en: "Raise it with the marketplace first", bn: "আগে মার্কেটপ্লেসে জানান" },
         detail: { en: "You contacted the seller. Also open a return request on the marketplace so the platform has the case on record.", bn: "আপনি বিক্রেতার সঙ্গে যোগাযোগ করেছেন। প্ল্যাটফর্মে রেকর্ডের জন্য মার্কেটপ্লেসেও রিটার্নের অনুরোধ করুন।" },
-        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
         attach: [ATT.order, ATT.delivery, ATT.chat],
         caveat: winNote,
         authorityIds: ["DARAZ-RETURN"],
@@ -290,12 +292,23 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
   };
 }
 
+/** The chat that matters: the one where the buyer's reply can be tied to a question. */
+export function caseChat(c: Pick<CaseRecord, "evidence" | "facts">): (ChatReading & { evidenceId: string }) | null {
+  const seller = c.facts.find((f) => f.key === "seller")?.value;
+  const chats = c.evidence.filter((e) => e.kind === "chat")
+    .map((e) => ({ evidenceId: e.id, ...readChat(e.pages.map((p) => p.text).join("\n"), seller) }));
+  return chats.find((r) => r.reply !== undefined) ?? chats.find((r) => r.turns.length) ?? chats[0] ?? null;
+}
+
 export function chatExcerpt(c: CaseRecord): string {
-  const chat = c.evidence.filter((e) => e.kind === "chat").map((e) => e.pages.map((p) => usableEvidenceText(p.text)).join("\n")).join("\n");
-  const lines = chat.split(/\r?\n/).filter((l) => l.trim());
-  const idx = lines.findIndex((l, i) => /Buyer\s*:\s*(yes|ok)/i.test(l) && i > 0 && /(substitut|instead|address|ঠিকানা)/i.test(lines[i - 1]));
-  if (idx > 0) return `${lines[idx - 1]}\n${lines[idx]}`;
-  return lines.slice(1, 3).join("\n");
+  const chat = caseChat(c);
+  if (!chat) return "";
+  const line = (i: number) => {
+    const t = chat.turns[i];
+    return `${t.time ? `[${t.time}] ` : ""}${t.who}: ${t.text}`;
+  };
+  if (chat.reply !== undefined) return [chat.ask, chat.reply].filter((i): i is number => i !== undefined).map(line).join("\n");
+  return chat.turns.slice(0, 2).map((_, i) => line(i)).join("\n");
 }
 
 export function buildPositions(c: CaseRecord): Position[] {

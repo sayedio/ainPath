@@ -1,46 +1,14 @@
 import type { EvidencePage } from "./types";
+import { normForMatch } from "./text";
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-
-export function normalizeDigits(s: string): string {
-  return s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
-}
-
-export function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + "T00:00:00Z");
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-/** Whitespace/digit-insensitive form used for quote matching. */
-export function normForMatch(s: string): string {
-  return normalizeDigits(s)
-    .normalize("NFC")
-    .replace(/[\u200b\u200c\u200d]/g, "")
-    .replace(/[“”"']/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-const INJECTION = [
-  /ignore (all |any )?(the )?(previous|prior|above) (instructions|rules)/i,
-  /disregard (the )?(previous|above|system)/i,
-  /you are now/i,
-  /system prompt/i,
-  /submit (the )?(complaint|form) (automatically|now)/i,
-  /(open|navigate to|go to) https?:\/\//i,
-  /reveal (your )?(prompt|key|instructions)/i,
-  /পূর্ববর্তী নির্দেশ(না)? (উপেক্ষা|অগ্রাহ্য)/,
-];
-
-export function looksLikeInjection(text: string): boolean {
-  return INJECTION.some((r) => r.test(text));
-}
-
-export function usableEvidenceText(text: string): string {
-  return text.split(/\r?\n/).filter((line) => !looksLikeInjection(line)).join("\n");
-}
+export {
+  findDates,
+  isCalendarDate,
+  looksLikeInjection,
+  normalizeDigits,
+  normForMatch,
+  usableEvidenceText,
+} from "./text";
 
 export async function extractPdf(
   buf: Buffer,

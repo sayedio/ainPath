@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useCase } from "@/hooks/use-case";
 import { useI18n } from "@/lib/i18n/context";
 import { analyzeCase, patchCase } from "@/lib/client";
+import { isValidFactValue } from "@/lib/facts";
 import type { CaseView, Fact, FactKey, FactStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -109,7 +110,8 @@ function FactRow({
   function onChange(value: string) {
     setEdit({ source: f.value, value });
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => onValue(f.key, value), 400);
+    // Half-typed dates wait until the field is complete.
+    if (isValidFactValue(f.key, value)) timer.current = setTimeout(() => onValue(f.key, value), 400);
   }
 
   const shown = displayValue(f.key, draft, opt);
