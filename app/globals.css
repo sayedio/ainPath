@@ -133,6 +133,10 @@
     @apply min-h-full bg-background text-foreground antialiased;
     font-feature-settings: "ss01", "cv11";
   }
+  main {
+    /* A stamp starts larger than it lands. Near the edge it must not push the page sideways. */
+    overflow-x: clip;
+  }
   h1, h2, h3 {
     @apply font-serif tracking-tight;
   }

@@ -2,6 +2,8 @@
 
 You ordered one thing. Something else showed up. The return got rejected. The chat says one story, the order says another, and the clock on filing a complaint is already running.
 
+It is common. Bangladesh's consumer directorate received 52,459 complaints in the last fiscal year, and about 61% were about online shopping ([Independent Television, 22 Oct 2026](https://www.itvbd.com/economy/276865/)).
+
 AinPath is a Bangla/English web app for that mess. You say what happened and add the screenshots you already have. AI reads them in front of you and marks every line on your own picture. Then fixed rules work out what your "yes" was really answering, what to do first, and how many days are left. You leave with one next step and a letter ready to copy.
 
 It does not send anything for you. It is not a lawyer.

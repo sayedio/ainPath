@@ -9,7 +9,8 @@ test("own case: a spoken story comes back as text to check", async ({ page }) =>
   await page.getByRole("button", { name: "Say it" }).click();
   await page.getByRole("button", { name: /^Yes, read it with AI/ }).click();
   const stop = page.getByRole("button", { name: /^Stop/ });
-  await expect(stop).toBeVisible();
+  // Waking up the sound device takes seconds when several browsers start at once.
+  await expect(stop).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(700);
   await stop.click();
   await expect(page.getByLabel("Or tell it in your own words")).toHaveValue("I ordered a black headphone. A blue one came.");

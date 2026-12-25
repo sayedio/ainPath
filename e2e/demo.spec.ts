@@ -330,6 +330,16 @@ for (const lang of ["bn", "en"] as const)
   test(`bangla and english on a phone: no screen is too wide (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("ainpath.lang", l), lang);
     await page.setViewportSize({ width: 375, height: 780 });
+    // Watches every frame, so something that is too wide only while it moves is found as well.
+    await page.addInitScript(() => {
+      const w = window as unknown as { widest: number };
+      w.widest = 0;
+      const look = () => {
+        if (document.body) w.widest = Math.max(w.widest, document.documentElement.scrollWidth - innerWidth);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
     const errors: string[] = [];
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     page.on("pageerror", (e) => errors.push(e.message));
@@ -338,7 +348,19 @@ for (const lang of ["bn", "en"] as const)
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
       await page.waitForTimeout(250);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+          scrollTo({ top: y, behavior: "instant" });
+          await new Promise((r) => setTimeout(r, 110));
+        }
+      });
+      if (path === "/") {
+        // The verdict falls only when the reading is over.
+        await page.locator("#live").scrollIntoViewIfNeeded();
+        await expect(page.locator("#live").getByText(lang === "bn" ? "মিলছে না" : "Does not match")).toBeVisible({ timeout: 15_000 });
+        await page.waitForTimeout(400);
+      }
+      expect(await page.evaluate(() => (window as unknown as { widest: number }).widest), path).toBeLessThanOrEqual(0);
     }
     expect(errors).toEqual([]);
   });
@@ -374,4 +396,10 @@ test("a crowded server is not blamed on the visitor's internet", async ({ page }
   await page.goto("/demo");
   await page.getByRole("button", { name: /Daraz/ }).first().click();
   await expect(page.getByText("Many people are starting at once.")).toBeVisible();
+});
+
+test("bangla: the figure on the home page names its source", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("প্রতি ১০টা অভিযোগের ৬টাই অনলাইন কেনাকাটা নিয়ে")).toBeAttached();
+  await expect(page.getByRole("link", { name: /^সূত্র: ইনডিপেনডেন্ট টেলিভিশন/ })).toHaveAttribute("href", "https://www.itvbd.com/economy/276865/");
 });

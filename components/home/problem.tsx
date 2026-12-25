@@ -2,8 +2,42 @@
 
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
+import { Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+
+/** How common it is: six of every ten complaints. The figure is the consumer directorate's own, as reported by the linked page (read on 26 Dec 2026). */
+function SixInTen() {
+  const { T } = useI18n();
+  const still = useReducedMotion();
+  return (
+    <div className="mt-14 grid gap-x-16 gap-y-5 border-y border-border/60 py-8 sm:mt-20 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:py-10">
+      <motion.div aria-hidden className="grid max-w-xl grid-cols-10 gap-1.5 sm:gap-3" initial={still ? false : "off"} whileInView="on" viewport={{ once: true, amount: 0.9 }}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} className="relative">
+            <Package strokeWidth={1.25} className="size-full text-muted-foreground/45" />
+            {i < 6 && (
+              <motion.span className="absolute inset-0" variants={{ off: { opacity: 0, y: -8 }, on: { opacity: 1, y: 0 } }} transition={{ duration: 0.28, delay: 0.1 + i * 0.09, ease: "easeOut" }}>
+                <Package strokeWidth={1.6} className="size-full fill-background text-primary" />
+              </motion.span>
+            )}
+          </span>
+        ))}
+      </motion.div>
+      <div>
+        <p className="font-serif text-xl leading-snug sm:text-2xl sm:leading-snug">
+          {T("Of every 10 complaints at the consumer directorate, 6 are about online shopping.", "ভোক্তা অধিদপ্তরে আসা প্রতি ১০টা অভিযোগের ৬টাই অনলাইন কেনাকাটা নিয়ে।")}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {T("52,459 complaints in the last fiscal year, about 61% of them about online shopping.", "গত অর্থবছরে মোট ৫২,৪৫৯টি অভিযোগ, প্রায় ৬১ শতাংশ অনলাইন কেনাকাটার।")}{" "}
+          <a href="https://www.itvbd.com/economy/276865/" target="_blank" rel="noreferrer" className="inline-block rounded-sm py-1 underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            {T("Source: Independent Television, 22 Oct 2026", "সূত্র: ইনডিপেনডেন্ট টেলিভিশন, ২২ অক্টোবর ২০২৬")}
+          </a>
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** The problem in three pictures on one thread: what was ordered, what came, and what they said. */
 export function Problem() {
@@ -47,7 +81,9 @@ export function Problem() {
           </ol>
         </div>
 
-        <div className="mt-14 grid gap-x-16 gap-y-6 sm:mt-20 lg:grid-cols-[1.25fr_1fr] lg:items-end">
+        <SixInTen />
+
+        <div className="mt-12 grid gap-x-16 gap-y-6 sm:mt-16 lg:grid-cols-[1.25fr_1fr] lg:items-end">
           <h2 className="grid gap-1 text-[2rem] leading-tight sm:text-5xl sm:leading-[1.2]">
             <span>{T("Who do you tell?", "এখন কাকে বলবেন?")}</span>
             <span>{T("What do you write?", "কী লিখবেন?")}</span>

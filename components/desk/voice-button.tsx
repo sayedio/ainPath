@@ -15,7 +15,7 @@ const noChange = () => () => {};
 /** Speak instead of typing. The words come back as text for the buyer to check. The sound is not kept. */
 export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string | null>; onText: (text: string) => void }) {
   const { T, lang, fmt } = useI18n();
-  const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "recording" | "sending">("idle");
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
   // Browsers offer the microphone only on a secure address, so the button is not shown where it cannot work.
@@ -36,10 +36,13 @@ export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string |
   async function start() {
     const id = await caseId();
     if (!id) return;
+    // A microphone needs a moment to wake up. Until then nothing is recorded, so say so.
+    setState("starting");
     let mic: MediaStream;
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
+      setState("idle");
       return void toast.error(T("The microphone is off. Allow it in the browser, or type instead.", "মাইক বন্ধ আছে। ব্রাউজারে অনুমতি দিন, অথবা লিখে দিন।"));
     }
     const parts: Blob[] = [];
@@ -65,8 +68,13 @@ export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string |
   }
 
   if (!possible) return null;
-  if (state === "sending")
-    return <Button type="button" variant="outline" disabled><BusySpinner className="size-4" />{T("Writing it down", "লেখা হচ্ছে")}</Button>;
+  if (state === "starting" || state === "sending")
+    return (
+      <Button type="button" variant="outline" disabled>
+        <BusySpinner className="size-4" />
+        {state === "starting" ? T("Wait, starting the microphone", "একটু থামুন, মাইক চালু হচ্ছে") : T("Writing it down", "লেখা হচ্ছে")}
+      </Button>
+    );
   if (state === "recording")
     return (
       <Button type="button" variant="outline" className="border-risk text-risk" onClick={() => recorder.current?.stop()}>
