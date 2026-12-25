@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
+import { StepNav } from "@/components/case-shell";
 import { AiNote } from "@/components/ai-note";
 import { ChatThread } from "@/components/chat-thread";
 import { Stamp } from "@/components/stamp";
@@ -85,6 +86,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
             {busy === "rerun" ? <BusyInline label={t.common.reanalysing} /> : t.confirm.run}
           </Button>
         </div>
+        <StepNav caseId={id} back="confirm" />
         <BusyOverlay open={busy === "rerun"} title={t.common.reanalysing} detail={t.confirm.runningD} />
       </div>
     );
@@ -229,6 +231,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
         <AiNote data={data} />
       </section>
 
+      <StepNav caseId={id} back="confirm" next="roadmap" />
       <BusyOverlay
         open={busy === "swap"}
         title={t.common.swapping}

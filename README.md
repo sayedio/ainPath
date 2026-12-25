@@ -29,23 +29,25 @@ Open [localhost:3000](http://localhost:3000). A hosted deployment instead uses `
 
 ## Walkthrough
 
-1. Home → **আমার সমস্যা বলুন** for your own case, or **একটি উদাহরণ দেখুন** for a fictional Daraz or Facebook sample
-2. Six short questions, one per screen: shop, payment, what was ordered and what came, delivery date, what the seller said, anything else
-3. Screenshots: each file moves into its place in the proof list. This can be skipped
-4. **আমরা যা বুঝেছি**: one page to check and correct. One button confirms it and runs the analysis
-5. Result: one thing to do now → why, with the exact chat line → proof you have and need → text to copy → the seller's reply explained → what to do if it fails → details
+1. `/demo` → marketplace or Facebook sample (or start your own case: choose the shop and payment first)
+2. Story → Documents → Confirm facts
+3. Run analysis
+4. Compare → Roadmap (try swap chat) → Memo
+5. Export → read or change the letter → approve → copy it, or enter name/mobile and download the PDF
 
-Bangla and dark are the defaults. Language and theme switch in the header.
+Or click through the landing CTAs. Dark + Bangla are the defaults; theme and language toggle in the header.
 
-## What the result gives
+## What each step is for
 
-| Part | What it is |
-|------|------------|
-| Do this now | One action chosen by `lib/next-action.ts` from the route steps, with its last date |
-| Does the seller's claim fit? | What the buyer's "yes" answered, with the line from the chat (`lib/verdict.ts`). In a sample, change the question and watch the advice change |
-| Copy and send | Message to the seller, Daraz letter and DNCRP complaint, in Bangla or English, editable |
-| Did the seller write back? | Fixed rules in `lib/seller-reply.ts` explain a pasted reply and draft an answer. No AI and no internet. If it is not recognised, the buyer picks the meaning |
-| Details | Both sides, separate deadline clocks, memo with page quotes and sources, PDF and other files (these wait for approval), delete |
+| Step | What you get |
+|------|----------------|
+| Story | Channel, payment channel, narrative → candidate facts |
+| Documents | PDF / image OCR / text; fix bad OCR; injection text is flagged, not followed |
+| Confirm | Plain-word answers; confirm / dispute / unreadable; one button runs the analysis |
+| Compare | Buyer vs seller positions against evidence |
+| Roadmap | The one thing to do first, then ordered next steps + proof checklist + separate deadline clocks (not merged into one fake countdown). A pasted seller reply is explained by fixed rules, without AI |
+| Memo | Findings with page quotes and authority links |
+| Export | Read and edit the message to the seller and the complaint letters, approve, then copy, share or download the PDF report (HTML/MD still available) |
 
 ## Stack
 
@@ -64,7 +66,7 @@ npm run build
 ## Demo evidence
 
 1. Open a marketplace sample, confirm the route-changing facts and run analysis. The memo links findings to the exact document and page and labels paraphrased authority text for review.
-2. On the result of a sample, tap “Change the question”. The details show the affected steps and the stages whose results were reused. Change a confirmed delivery date and rerun to see deadline changes in the same panel.
+2. Swap the sample chat from the roadmap. The comparison shows the affected steps and the stages whose results were reused. Change a confirmed delivery date and rerun to see deadline changes in the same panel.
 3. Open the Facebook sample to see the missing-receipt branch. In a new case, upload delivery records with different dates to see the conflicting-date prompt.
 4. Approve the current draft and download the PDF. A case edit clears the old approval. The Privacy drawer downloads server-side JSON and can withdraw consent or delete the case.
 

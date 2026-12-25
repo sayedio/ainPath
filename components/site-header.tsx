@@ -24,11 +24,10 @@ const serverMounted = () => false;
 
 export function SiteHeader({
   className,
-  home = false,
+  transparent = false,
 }: {
   className?: string;
-  /** the home page has its own main button, so the header does not repeat it */
-  home?: boolean;
+  transparent?: boolean;
 }) {
   const { t, lang, setLang } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
@@ -130,7 +129,7 @@ export function SiteHeader({
               >
                 <Button
                   nativeButton={false}
-                  render={<Link href="/demo?own=1" />}
+                  render={<Link href="/demo" />}
                   size="lg"
                   className="h-11 w-full"
                   onClick={() => setOpen(false)}
@@ -149,7 +148,9 @@ export function SiteHeader({
     <header
       className={cn(
         "sticky top-0 z-40 transition-colors",
-        "border-b border-border/80 bg-background/95",
+        transparent
+          ? "sticky top-0 border-b border-transparent bg-background/45 backdrop-blur-md supports-[backdrop-filter]:bg-background/35"
+          : "sticky top-0 border-b border-border/80 bg-background/90 backdrop-blur-md",
         className
       )}
     >
@@ -175,7 +176,7 @@ export function SiteHeader({
             <Link
               key={item.href}
               href={item.href}
-              className="flex min-h-10 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+              className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             >
               {t.nav[item.key]}
             </Link>
@@ -203,11 +204,14 @@ export function SiteHeader({
             <Sun className="size-4 dark:hidden" />
             <Moon className="hidden size-4 dark:block" />
           </Button>
-          {!home && (
-            <Button nativeButton={false} render={<Link href="/demo?own=1" />} size="sm" className="hidden px-4 sm:inline-flex">
-              {t.nav.start}
-            </Button>
-          )}
+          <Button
+            nativeButton={false}
+            render={<Link href="/demo" />}
+            size="sm"
+            className="hidden h-9 px-4 sm:inline-flex"
+          >
+            {t.nav.start}
+          </Button>
         </div>
       </div>
 

@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
+import { StepNav } from "@/components/case-shell";
 import { Stamp } from "@/components/stamp";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { LetterCard } from "@/components/letter-card";
@@ -16,6 +17,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { deleteCase, exportUrl, patchCase } from "@/lib/client";
 import { formatDateDisplay } from "@/lib/bn-format";
 import { factDisplay } from "@/lib/labels";
+import { nextAction } from "@/lib/next-action";
 import { setLastCase } from "@/lib/last-case";
 import type { ReporterDetails } from "@/lib/types";
 import { toast } from "sonner";
@@ -86,6 +88,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
 
   const approved = !!data.approvedAt;
   const hasAnalysis = !!data.analysis;
+  const action = hasAnalysis ? nextAction(data, data.roadmap).do : null;
 
   return (
     <div>
@@ -98,7 +101,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         </p>
       )}
 
-      {hasAnalysis && <LetterCard data={data} />}
+      {hasAnalysis && <LetterCard data={data} first={action?.kind === "copy" ? action.target : undefined} />}
 
       <section className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
         <h2 className="font-medium">{E.summary}</h2>
@@ -184,7 +187,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
       </div>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        {T("Approving sends nothing. It only unlocks your downloads.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু ডাউনলোড চালু হয়।")}
+        {T("Approving sends nothing. It only unlocks copying and downloads for you.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু আপনার কপি ও ডাউনলোড চালু হয়।")}
       </p>
 
       <section className="mt-10">
@@ -275,6 +278,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         </Button>
       </section>
 
+      <StepNav caseId={id} back="roadmap" />
 
       <Dialog open={askDelete} onOpenChange={setAskDelete}>
         <DialogContent className="sm:max-w-md">

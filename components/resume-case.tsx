@@ -14,8 +14,8 @@ export function ResumeCase({ className, forget }: { className?: string; forget?:
   if (!id) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}>
-      <Button variant="outline" size="lg" nativeButton={false} render={<Link href={`/case/${id}`} />}>
-        {T("Continue my earlier work", "আগের কাজ চালিয়ে যান")}
+      <Button variant="outline" size="lg" nativeButton={false} render={<Link href={`/case/${id}/story`} />}>
+        {T("Continue my case", "আমার কেস চালিয়ে যান")}
       </Button>
       {forget && (
         <button

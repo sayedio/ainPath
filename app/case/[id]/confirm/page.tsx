@@ -1,192 +1,339 @@
 "use client";
 
-import { use, useRef, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
-import { Check } from "lucide-react";
-import { toast } from "sonner";
-import { BusyOverlay, BusySpinner } from "@/components/busy-overlay";
+import { BusyInline, BusyOverlay, BusySpinner } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { QuestionTitle } from "@/components/question-stage";
-import { QuestionTop } from "@/components/question-top";
+import { StepNav } from "@/components/case-shell";
+import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCase, useCaseAction } from "@/hooks/use-case";
+import { useCase } from "@/hooks/use-case";
+import { useI18n } from "@/lib/i18n/context";
 import { analyzeCase, patchCase } from "@/lib/client";
 import { todayIso } from "@/lib/engines/deadline";
 import { DATE_KEYS, FACT_OPTIONS } from "@/lib/facts";
-import { useI18n } from "@/lib/i18n/context";
 import { factDisplay } from "@/lib/labels";
-import type { Bi, CaseView, Fact, FactKey, FactStatus } from "@/lib/types";
+import type { CaseView, Fact, FactKey, FactStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
-const ASK: Partial<Record<FactKey, Bi>> = {
-  item_ordered: { en: "You ordered", bn: "আপনি চেয়েছিলেন" },
-  item_received: { en: "You received", bn: "আপনি পেয়েছেন" },
-  delivery_date: { en: "You got it on", bn: "হাতে পেয়েছেন" },
-  prior_action: { en: "What you did so far", bn: "এ পর্যন্ত যা করেছেন" },
-  rejection_reason: { en: "The reason they gave", bn: "ওরা যে কারণ দিয়েছে" },
-  chat_context: { en: "Your “yes” in the chat answered", bn: "চ্যাটে আপনার “হ্যাঁ” যে কথার উত্তর" },
-  has_receipt: { en: "Proof that you paid", bn: "টাকা দেওয়ার প্রমাণ" },
-  seller: { en: "Seller", bn: "বিক্রেতা" },
-  order_date: { en: "You ordered on", bn: "অর্ডার করেছিলেন" },
-};
-/** Always asked. The rest is shown only when something was found. */
-const MAIN: FactKey[] = ["item_ordered", "item_received", "delivery_date", "prior_action", "rejection_reason", "chat_context", "has_receipt"];
-const EXTRA: FactKey[] = ["seller", "order_date"];
+const ROUTE_KEYS_DARAZ: FactKey[] = [
+  "item_ordered",
+  "item_received",
+  "prior_action",
+  "rejection_reason",
+  "chat_context",
+  "delivery_date",
+];
+const ROUTE_KEYS_FB: FactKey[] = [
+  "item_ordered",
+  "item_received",
+  "has_receipt",
+  "chat_context",
+  "delivery_date",
+];
 
-function Row({ f, ask, from, saving, onSave }: { f: Fact; ask: string; from: string; saving: boolean; onSave: (v: { value?: string; status: FactStatus }) => Promise<boolean> }) {
-  const { T, lang } = useI18n();
+function FactRow({
+  f,
+  ask,
+  why,
+  files,
+  saving,
+  onSave,
+  onPickAlt,
+}: {
+  f: Fact;
+  ask: string;
+  why: string;
+  /** names of the files this answer was read from */
+  files: string[];
+  saving: boolean;
+  onSave: (key: FactKey, change: { value?: string; status: FactStatus }) => void;
+  onPickAlt: () => void;
+}) {
+  const { t, T, lang } = useI18n();
+  const C = t.confirm;
+  const [edit, setEdit] = useState({ source: f.value, value: f.value });
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(f.value);
   const [bad, setBad] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const draft = edit.source === f.value ? edit.value : f.value;
+  const fieldId = `fact-${f.key}`;
   const options = FACT_OPTIONS[f.key];
   const isDate = DATE_KEYS.includes(f.key);
-  const id = `fact-${f.key}`;
-  const unsure = f.status === "disputed" || f.status === "unreadable";
+  const tone = ({ confirmed: "ok", disputed: "risk", unreadable: "warn", candidate: "muted", missing: "muted" } as const)[f.status];
+  const shown = factDisplay(f.key, f.value, lang);
 
-  async function save(status: FactStatus) {
-    if (status === "confirmed" && input.current && !input.current.checkValidity()) return setBad(true);
-    if (await onSave({ ...(status === "confirmed" && draft.trim() !== f.value ? { value: draft.trim() } : {}), status })) setOpen(false);
+  function save(status: FactStatus) {
+    // An empty or future date would give a wrong deadline.
+    if (input.current && !input.current.checkValidity()) return setBad(true);
+    setBad(false);
+    setOpen(false);
+    onSave(f.key, { ...(draft !== f.value ? { value: draft.trim() } : {}), status });
   }
 
-  if (!open)
+  if (f.status === "confirmed" && !open) {
     return (
-      <li className="flex items-center gap-3 py-3">
-        <div className="min-w-0 flex-1">
+      <li className="flex items-center gap-3 rounded-xl border border-border bg-card py-2 pr-2 pl-4 sm:pl-6">
+        <div className="min-w-0 flex-1 py-1">
           <p className="text-sm text-muted-foreground">{ask}</p>
-          <p className={cn("mt-0.5 text-lg leading-snug break-words", f.value ? "font-medium" : "text-muted-foreground")}>
-            {f.value ? factDisplay(f.key, f.value, lang) : T("Not known yet", "এখনো জানা নেই")}
-            {unsure && <span className="ml-2 text-sm font-normal text-[color-mix(in_oklch,var(--warn)_80%,var(--foreground))]">{T("(you are not sure)", "(আপনি নিশ্চিত নন)")}</span>}
-          </p>
-          {from && <p className="mt-0.5 truncate text-sm text-muted-foreground">{T("From", "পেয়েছি")}: {from}</p>}
+          <p className="font-medium break-words">{shown}</p>
         </div>
-        {saving ? <BusySpinner className="mr-4 size-4" /> : (
-          <Button type="button" variant="ghost" className="shrink-0 text-primary" aria-label={`${f.value ? T("Change", "বদলান") : T("Add", "লিখুন")}: ${ask}`} onClick={() => { setDraft(f.value); setBad(false); setOpen(true); }}>
-            {f.value ? T("Change", "বদলান") : T("Add", "লিখুন")}
-          </Button>
-        )}
+        {saving ? <BusySpinner className="size-4" /> : <Stamp tone="ok">{t.status.confirmed}</Stamp>}
+        <Button type="button" variant="ghost" size="sm" aria-label={`${T("Change", "বদলান")}: ${ask}`} onClick={() => setOpen(true)}>
+          {T("Change", "বদলান")}
+        </Button>
       </li>
     );
+  }
 
   return (
-    <li className="py-4">
-      <label htmlFor={id} className="text-base font-medium">{ask}</label>
-      {options ? (
-        <select id={id} value={draft} onChange={(e) => setDraft(e.target.value)} className="mt-2 h-14 w-full rounded-lg border border-input bg-card px-3 text-lg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
-          {!draft && <option value="">{T("Choose an answer", "উত্তর বেছে নিন")}</option>}
-          {options.map((o) => <option key={o} value={o}>{factDisplay(f.key, o, lang)}</option>)}
-        </select>
-      ) : (
-        <Input id={id} ref={input} className="mt-2 h-14 text-lg" type={isDate ? "date" : "text"} {...(isDate ? { min: "2015-01-01", max: todayIso() } : { maxLength: 300 })} value={draft} aria-invalid={bad || undefined} aria-describedby={bad ? `${id}-error` : undefined} onChange={(e) => { setBad(false); setDraft(e.target.value); }} />
-      )}
-      {bad && <p id={`${id}-error`} className="mt-2 text-base text-[var(--risk)]">{T("Enter a full date that is not in the future.", "পুরো তারিখ দিন। ভবিষ্যতের তারিখ হবে না।")}</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={saving || !draft.trim()} onClick={() => void save("confirmed")}>{T("Save", "সেভ করুন")}</Button>
-        {f.value && <Button type="button" variant="ghost" disabled={saving} onClick={() => void save("disputed")}>{T("I am not sure", "আমি নিশ্চিত নই")}</Button>}
-        <Button type="button" variant="ghost" disabled={saving} onClick={() => setOpen(false)}>{T("Cancel", "বাদ দিন")}</Button>
+    <li className="rounded-xl border border-border bg-card p-4 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <label htmlFor={fieldId} className="font-medium">{ask}</label>
+        <Stamp tone={tone} className="shrink-0">{t.status[f.status]}</Stamp>
       </div>
+      <p className="mt-1 text-sm text-muted-foreground">{why}</p>
+
+      {f.key === "delivery_date_alt" ? (
+        <div className="mt-4 rounded-lg border border-dashed border-[color-mix(in_oklch,var(--warn)_40%,transparent)] bg-[color-mix(in_oklch,var(--warn)_8%,transparent)] p-4">
+          <p className="font-medium">{C.conflictTitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{C.conflictBody}</p>
+          <Button id={fieldId} size="sm" variant="outline" className="mt-3" disabled={saving} onClick={onPickAlt}>
+            {C.use}: {shown}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4">
+            {options ? (
+              <select
+                id={fieldId}
+                value={draft}
+                className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                onChange={(e) => setEdit({ source: f.value, value: e.target.value })}
+              >
+                {!draft && <option value="">{T("Choose an answer", "উত্তর বেছে নিন")}</option>}
+                {options.map((o) => (
+                  <option key={o} value={o}>{factDisplay(f.key, o, lang)}</option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                id={fieldId}
+                ref={input}
+                type={isDate ? "date" : "text"}
+                {...(isDate ? { min: "2015-01-01", max: todayIso() } : { maxLength: 300 })}
+                value={draft}
+                aria-invalid={bad || undefined}
+                aria-describedby={bad ? `${fieldId}-error` : undefined}
+                placeholder={C.missing}
+                onChange={(e) => {
+                  setBad(false);
+                  setEdit({ source: f.value, value: e.target.value });
+                }}
+              />
+            )}
+            {bad && (
+              <p id={`${fieldId}-error`} className="mt-2 text-sm text-[var(--risk)]">
+                {T("Enter a full date that is not in the future.", "পুরো তারিখ দিন। ভবিষ্যতের তারিখ হবে না।")}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="border-primary/60 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary dark:border-primary/60 dark:bg-primary/10 dark:hover:bg-primary/20"
+              disabled={saving || !draft.trim()}
+              onClick={() => save("confirmed")}
+            >
+              {C.confirm}
+            </Button>
+            {(["disputed", "unreadable"] as const).map((status) => (
+              <Button
+                key={status}
+                type="button"
+                variant="ghost"
+                aria-pressed={f.status === status}
+                className={cn(f.status === status && "bg-muted")}
+                disabled={saving}
+                onClick={() => save(status)}
+              >
+                {status === "disputed" ? C.dispute : C.unreadable}
+              </Button>
+            ))}
+            {saving && <BusyInline label={t.common.saving} className="text-sm text-muted-foreground" />}
+          </div>
+        </>
+      )}
+
+      {files.length > 0 && (
+        <p className="mt-3 text-sm break-words text-muted-foreground">
+          {T("Read from", "যেখান থেকে পড়া")}: {files.join(", ")}
+        </p>
+      )}
     </li>
   );
 }
 
-const STAGES: { ids: string[]; label: Bi }[] = [
-  { ids: ["intake"], label: { en: "Reading what you gave us", bn: "আপনার দেওয়া সব পড়ছি" } },
-  { ids: ["deadlines"], label: { en: "Counting your last dates", bn: "শেষ তারিখ গুনছি" } },
-  { ids: ["research", "review"], label: { en: "Matching it with the rules", bn: "নিয়মের সঙ্গে মিলাচ্ছি" } },
-  { ids: ["verify", "verify_p2"], label: { en: "Checking it once more", bn: "আরেকবার মিলিয়ে দেখছি" } },
-];
-const FINISHED = ["done", "fallback", "error"];
-
 export default function ConfirmPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { T, bi, t, lang } = useI18n();
+  const { t, T, fmt } = useI18n();
+  const C = t.confirm;
   const router = useRouter();
   const { data, setData, loading, error } = useCase(id);
-  const { busy: saving, run } = useCaseAction(id);
-  const [working, setWorking] = useState(false);
-  const [stage, setStage] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<FactKey[]>([]);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const [agentStatus, setAgentStatus] = useState<Record<string, string>>({});
+
+  const routeKeys = useMemo(() => {
+    if (!data) return [];
+    const base = data.channel === "facebook" ? ROUTE_KEYS_FB : ROUTE_KEYS_DARAZ;
+    const keys = [...base];
+    if (data.facts.some((f) => f.key === "delivery_date_alt")) {
+      const i = keys.indexOf("delivery_date");
+      keys.splice(i + 1, 0, "delivery_date_alt");
+    }
+    return keys;
+  }, [data]);
+
+  /** Changes are saved one after another, so a quick second tap is never dropped. */
+  function change(key: FactKey, action: () => Promise<CaseView>) {
+    setSaving((s) => [...s, key]);
+    queue.current = queue.current.then(async () => {
+      try {
+        setData(await action());
+      } catch {
+        toast.error(t.common.error);
+      } finally {
+        setSaving((s) => s.filter((k, i) => i !== s.indexOf(key)));
+      }
+    });
+  }
+
+  async function run(view: CaseView) {
+    if (!view.evidence.length) return;
+    setBusy(true);
+    setAgentStatus({});
+    try {
+      const c = await analyzeCase(id, (ev) => {
+        if ("agent" in ev && ev.agent) {
+          setAgentStatus((s) => ({ ...s, [ev.agent]: ev.status }));
+        }
+      });
+      setData(c);
+      router.push(`/case/${id}/compare`);
+    } catch {
+      toast.error(t.common.error);
+      setBusy(false);
+    }
+  }
 
   if (loading) return <CaseLoading />;
   if (error || !data) return <CaseMissing />;
 
-  const get = (key: FactKey): Fact => data.facts.find((f) => f.key === key) ?? { key, value: "", status: "candidate", evidenceIds: [], source: "user" };
-  const alt = get("delivery_date_alt");
-  const date = get("delivery_date");
-  const twoDates = !!alt.value && !!date.value && date.status !== "confirmed";
-  const keys = [...MAIN, ...EXTRA.filter((k) => get(k).value)].filter((k) => !(twoDates && k === "delivery_date"));
-  const pending = data.facts.filter((f) => f.value && f.status === "candidate" && f.key !== "delivery_date_alt" && !(twoDates && f.key === "delivery_date"));
+  const otherFacts = data.facts.filter((f) => !routeKeys.includes(f.key));
+  const factMap = Object.fromEntries(data.facts.map((f) => [f.key, f])) as Record<
+    FactKey,
+    Fact | undefined
+  >;
 
-  async function show(view: CaseView) {
-    setWorking(true);
-    setStage({});
-    try {
-      if (pending.length) setData(await patchCase(id, { facts: pending.map((f) => ({ key: f.key, status: "confirmed" as const })) }));
-      if (pending.length || !view.analysis)
-        setData(await analyzeCase(id, (ev) => {
-          if ("agent" in ev && ev.agent) setStage((s) => ({ ...s, [ev.agent]: ev.status }));
-        }));
-      router.push(`/case/${id}/roadmap`);
-    } catch {
-      toast.error(t.common.error);
-      setWorking(false);
-    }
-  }
+  const row = (key: FactKey) => {
+    const f = factMap[key] ?? { key, value: "", status: "candidate" as const, evidenceIds: [], source: "user" as const };
+    return (
+      <FactRow
+        key={key}
+        f={f}
+        ask={C.ask[key]}
+        why={C.why[key]}
+        files={data.evidence.filter((e) => f.evidenceIds.includes(e.id)).map((e) => e.filename)}
+        saving={saving.includes(key)}
+        onSave={(k, u) => change(k, () => patchCase(id, { facts: [{ key: k, ...u }] }))}
+        onPickAlt={() => change("delivery_date_alt", () => patchCase(id, { facts: [{ key: "delivery_date_alt", pick: true }] }))}
+      />
+    );
+  };
+  const asked = [...routeKeys, ...otherFacts.map((f) => f.key)].filter((k) => k !== "delivery_date_alt");
+  // Two different dates need a real choice, so they are never confirmed together with the rest.
+  const open = asked.filter((k) => factMap[k]?.value && factMap[k]?.status === "candidate" && !(k === "delivery_date" && factMap.delivery_date_alt?.value));
+  const done = asked.filter((k) => factMap[k]?.status === "confirmed").length;
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <QuestionTop n={8} onBack={() => router.push(`/case/${id}/documents`)} />
-      <QuestionTitle hint={T("Read it once. If something is wrong, change it. A wrong answer gives wrong advice.", "একবার পড়ে দেখুন। কিছু ভুল থাকলে বদলান। উত্তর ভুল হলে পরামর্শও ভুল হবে।")}>
-        {T("This is what we understood", "আমরা যা বুঝেছি")}
-      </QuestionTitle>
+    <div>
+      <h1 className="text-2xl sm:text-3xl">{C.title}</h1>
+      <p className="mt-2 text-muted-foreground">{C.lead}</p>
 
-      {twoDates && (
-        <fieldset className="mb-6 rounded-xl border border-[color-mix(in_oklch,var(--warn)_45%,transparent)] bg-[color-mix(in_oklch,var(--warn)_8%,transparent)] p-5">
-          <legend className="sr-only">{T("Two delivery dates", "দুটি তারিখ")}</legend>
-          <p className="text-lg font-medium">{T("We found two dates. On which day did you get it?", "দুটি তারিখ পেয়েছি। আসলে কবে হাতে পেয়েছেন?")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" className="h-12 text-base sm:h-12" disabled={!!saving} onClick={() => void run("date", () => patchCase(id, { facts: [{ key: "delivery_date", status: "confirmed" }] }))}>{factDisplay("delivery_date", date.value, lang)}</Button>
-            <Button variant="outline" className="h-12 text-base sm:h-12" disabled={!!saving} onClick={() => void run("date", () => patchCase(id, { facts: [{ key: "delivery_date_alt", pick: true }] }))}>{factDisplay("delivery_date", alt.value, lang)}</Button>
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">{T("If you leave this, we will not show a last date.", "না বাছলে শেষ তারিখ দেখাতে পারব না।")}</p>
-        </fieldset>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <p className="text-sm font-medium" aria-live="polite">
+          {fmt(T("{n} of {total} confirmed", "{total}টির মধ্যে {n}টি নিশ্চিত"), { n: done, total: asked.length })}
+        </p>
+        {open.length > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving.length > 0 || busy}
+            onClick={() => change(open[0], () => patchCase(id, { facts: open.map((key) => ({ key, status: "confirmed" as const })) }))}
+          >
+            {T("I read them, all are right", "পড়েছি, সব ঠিক আছে")}
+          </Button>
+        )}
+      </div>
+
+      <section className="mt-6">
+        <h2 className="text-sm font-medium text-primary">{C.route}</h2>
+        <ul className="mt-3 space-y-3">{routeKeys.map(row)}</ul>
+      </section>
+
+      {otherFacts.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-sm font-medium text-muted-foreground">{C.other}</h2>
+          <ul className="mt-3 space-y-3">{otherFacts.map((f) => row(f.key))}</ul>
+        </section>
       )}
 
-      <ul className="divide-y divide-border rounded-xl border border-border bg-card px-5">
-        {keys.map((k) => {
-          const f = get(k);
-          return (
-            <Row key={k} f={f} ask={bi(ASK[k]!)} saving={saving === k}
-              from={data.evidence.filter((e) => f.evidenceIds.includes(e.id)).map((e) => e.filename).join(", ")}
-              onSave={(v) => run(k, () => patchCase(id, { facts: [{ key: k, ...v }] }))} />
-          );
-        })}
-      </ul>
+      {!data.evidence.length && (
+        <p className="mt-8 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          {C.errNeedDocs}{" "}
+          <Link href={`/case/${id}/documents`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">{t.docs.title}</Link>
+        </p>
+      )}
 
-      <Button size="lg" className="mt-8 h-14 w-full text-lg sm:h-14 sm:w-auto sm:px-8" disabled={working || !!saving} onClick={() => void show(data)}>
-        {T("Yes, show me what to do", "ঠিক আছে, কী করব দেখান")}
-      </Button>
-      <p className="mt-3 text-sm text-muted-foreground">{T("Pressing this confirms the answers above. Nothing is sent to anyone.", "চাপ দিলে ওপরের উত্তরগুলো নিশ্চিত হবে। কারও কাছে কিছু যাবে না।")}</p>
+      {/* One main button: it runs the analysis, or just moves on if nothing changed since the last run. */}
+      <StepNav
+        caseId={id}
+        back="documents"
+        next={data.analysis ? "compare" : undefined}
+        nextLabel={data.analysis ? undefined : busy ? C.running : C.run}
+        nextDisabled={busy || saving.length > 0 || !data.evidence.length}
+        onNext={data.analysis ? undefined : () => run(data)}
+      />
 
-      <BusyOverlay open={working} title={T("Finding your way forward…", "আপনার পথ খুঁজছি…")}>
-        <ul className="grid gap-3">
-          {STAGES.map((s) => {
-            const states = s.ids.map((i) => stage[i]);
-            const done = states.every((x) => FINISHED.includes(x));
-            const now = !done && states.some(Boolean);
-            return (
-              <li key={s.label.en} className={cn("flex items-center gap-3 text-base", !done && !now && "text-muted-foreground")}>
-                <span className="flex size-6 items-center justify-center">
-                  <AnimatePresence mode="wait" initial={false}>
-                    {done ? <motion.span key="d" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ duration: 0.15 }}><Check aria-hidden className="size-5 text-primary" strokeWidth={3} /></motion.span>
-                      : now ? <BusySpinner key="n" className="size-5" /> : <span key="w" className="size-2 rounded-full bg-muted-foreground/40" />}
-                  </AnimatePresence>
-                </span>
-                {bi(s.label)}
-              </li>
-            );
-          })}
+      <BusyOverlay open={busy} title={C.running} detail={C.runningD}>
+        <p className="text-sm font-medium text-foreground">{t.agents.title}</p>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {(["intake", "deadlines", "research", "review", "verify", "verify_p2"] as const).map((a) => (
+            <li
+              key={a}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-sm",
+                agentStatus[a] === "running" && "border-primary bg-primary/5",
+                (agentStatus[a] === "done" || agentStatus[a] === "fallback") &&
+                  "border-[color-mix(in_oklch,var(--ok)_40%,transparent)]"
+              )}
+            >
+              <span className="font-medium">{t.memo.agent[a]}</span>
+              <span className="ml-2 text-sm text-muted-foreground">
+                {agentStatus[a]
+                  ? t.agents[agentStatus[a] as keyof typeof t.agents] ?? agentStatus[a]
+                  : t.agents.wait}
+              </span>
+            </li>
+          ))}
         </ul>
       </BusyOverlay>
     </div>
