@@ -27,7 +27,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
   // A new step always starts at its top, never under the header.
   useEffect(() => {
-    if (!window.location.hash) window.scrollTo(0, 0);
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   const segment = pathname.split("/").pop() || "desk";

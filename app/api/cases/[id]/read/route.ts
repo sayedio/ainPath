@@ -1,4 +1,4 @@
-import { fail, noStore, type Ctx } from "@/lib/api";
+import { fail, formOf, noStore, type Ctx } from "@/lib/api";
 import {
   HttpError, buildEvidence, checkFile, invalidateAnalysis, limits, refreshFacts, requireCase, requireConsent, resetEvidenceFacts, toView, updateCase,
 } from "@/lib/cases";
@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const { id } = await params;
     const c = await requireCase(id);
     requireConsent(c);
-    const form = await req.formData();
+    const form = await formOf(req);
     const again = String(form.get("evidenceId") ?? "");
     const sent = form.get("file");
     const kept = again ? await getFile(id, again) : undefined;

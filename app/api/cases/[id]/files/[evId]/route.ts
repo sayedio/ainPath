@@ -1,4 +1,4 @@
-import { fail, noStore } from "@/lib/api";
+import { fail, fileHeader, noStore } from "@/lib/api";
 import { HttpError, requireCase, requireConsent } from "@/lib/cases";
 import { getFile } from "@/lib/db";
 
@@ -18,7 +18,7 @@ export async function GET(_r: Request, { params }: { params: Promise<{ id: strin
     return new Response(new Uint8Array(file.data), {
       headers: {
         "content-type": mime,
-        "content-disposition": `inline; filename="${ev.filename}"`,
+        "content-disposition": fileHeader("inline", ev.filename),
         "x-content-type-options": "nosniff",
         ...noStore,
       },

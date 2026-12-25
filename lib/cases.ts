@@ -146,7 +146,7 @@ export function sniffMime(buf: Buffer, name: string, declared?: string): string 
   throw new HttpError(400, "unsupported-type");
 }
 
-const safeName = (name: string) => name.replace(/[^\w.\- ]+/g, "_").slice(0, 80) || "file";
+const safeName = (name: string) => name.replace(/[^\p{L}\p{M}\p{N}_.\- ]+/gu, "_").slice(0, 80) || "file";
 
 /** Returns the real type of the file, or refuses it. */
 export function checkFile(buf: Buffer, filename: string, declared?: string): string {

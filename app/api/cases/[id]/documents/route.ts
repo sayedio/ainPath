@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ok, fail, type Ctx } from "@/lib/api";
+import { ok, fail, formOf, type Ctx } from "@/lib/api";
 import { HttpError, addEvidence, invalidateAnalysis, limits, refreshFacts, removeEvidence, requireCase, requireConsent, resetEvidenceFacts, toView, updateCase } from "@/lib/cases";
 import { saveCase, type PendingFile } from "@/lib/db";
 import { looksLikeInjection } from "@/lib/extract";
@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: Ctx) {
     rateLimit(req, "upload", 20);
     const c = await requireCase((await params).id);
     requireConsent(c);
-    const form = await req.formData();
+    const form = await formOf(req);
     const files = form.getAll("file").filter((f): f is File => f instanceof File);
     if (!files.length) throw new HttpError(400, "no-file");
     const kindRaw = String(form.get("kind") ?? "");

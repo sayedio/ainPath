@@ -16,12 +16,13 @@ import { useCase, useCaseAction } from "@/hooks/use-case";
 import { analyzeCase, swapChat } from "@/lib/client";
 import { useI18n } from "@/lib/i18n/context";
 import { nextAction } from "@/lib/next-action";
+import { openQuestions } from "@/lib/questions";
 import type { Bi } from "@/lib/types";
 
 /** The answer: one thing to do now with the words ready to send, why, and what comes after it. */
 export default function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { T } = useI18n();
+  const { T, fmt } = useI18n();
   const { data: c, loading, error } = useCase(id);
   const { busy, run } = useCaseAction(id);
   const [was, setWas] = useState<Bi>();
@@ -39,6 +40,7 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
     );
 
   const action = nextAction(c, c.roadmap);
+  const open = openQuestions(c).length;
   async function swap() {
     const next = c!.facts.find((f) => f.key === "chat_context")?.value === "substitution_approval" ? "address" : "substitution";
     const old = action.title;
@@ -54,6 +56,14 @@ export default function ResultPage({ params }: { params: Promise<{ id: string }>
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-12">
           <ActionCard c={c} action={action} was={was} />
+          {open > 0 && (
+            <div className="-mt-4 border-l-2 border-warn pl-4">
+              <p className="leading-relaxed">{open === 1
+                ? T("One short question is still open. Your answer makes this advice more exact.", "একটি ছোট প্রশ্ন বাকি আছে। উত্তর দিলে পরামর্শ আরও ঠিক হবে।")
+                : fmt(T("{n} short questions are still open. Your answers make this advice more exact.", "{n}টি ছোট প্রশ্ন বাকি আছে। উত্তর দিলে পরামর্শ আরও ঠিক হবে।"), { n: open })}</p>
+              <Link href={`/case/${id}/desk#question`} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{T("Answer now", "এখনই উত্তর দিন")}<ArrowRight aria-hidden className="size-4" /></Link>
+            </div>
+          )}
           <Why c={c} swapping={busy === "swap"} onSwap={c.fixture ? () => void swap() : undefined} />
         </div>
         <aside className="grid min-w-0 content-start gap-10 lg:border-l lg:border-border lg:pl-10">

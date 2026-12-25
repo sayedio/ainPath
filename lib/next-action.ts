@@ -2,7 +2,7 @@
 import type { Bi, CaseRecord, ClockId, LetterTarget, Roadmap } from "./types";
 
 export interface NextAction {
-  /** the route step this comes from, so the list below does not repeat it */
+  /** the route step this comes from, so the list below does not repeat it; empty when it is none of them */
   stepId: string;
   title: Bi;
   detail: Bi;
@@ -23,7 +23,7 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadm
 
   if (c.channel === "other")
     return {
-      stepId: "oos-review",
+      stepId: "",
       title: { en: "Call the consumer helpline: 16121", bn: "ভোক্তা হটলাইনে ফোন করুন: ১৬১২১" },
       detail: {
         en: "AinPath only knows the path for online marketplaces and Facebook shops. Tell them what happened and ask where to complain.",

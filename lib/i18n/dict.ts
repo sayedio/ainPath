@@ -502,7 +502,7 @@ export const en = {
   },
   footer: {
     line1: "AinPath is a demonstration built for the International AI Builders Congress 2026.",
-    line2: "Not legal advice. Fictional records only. No partnership with any platform or authority is claimed.",
+    line2: "Not legal advice. The examples are made up. No partnership with any platform or authority is claimed.",
   },
 };
 
@@ -1013,7 +1013,7 @@ export const bn: Dict = {
   },
   footer: {
     line1: "আইনপথ ইন্টারন্যাশনাল এআই বিল্ডারস কংগ্রেস ২০২৬-এর জন্য বানানো একটি ডেমো।",
-    line2: "আইনি পরামর্শ নয়। শুধু কাল্পনিক রেকর্ড। কোনো প্ল্যাটফর্ম বা কর্তৃপক্ষের সঙ্গে অংশীদারিত্ব দাবি করা হচ্ছে না।",
+    line2: "আইনি পরামর্শ নয়। উদাহরণগুলো বানানো। কোনো প্ল্যাটফর্ম বা কর্তৃপক্ষের সঙ্গে অংশীদারিত্ব দাবি করা হচ্ছে না।",
   },
 };
 

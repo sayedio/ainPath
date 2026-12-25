@@ -136,6 +136,12 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
     storyChanged();
   }
 
+  // From the result page: straight to what is still open.
+  const asks = !!c && openQuestions(c).length > 0;
+  useEffect(() => {
+    if (asks && window.location.hash === "#question") document.getElementById("question")?.scrollIntoView({ block: "start" });
+  }, [asks]);
+
   if (id && error) return <CaseMissing />;
   if (id && !c) return <CaseLoading />;
 
@@ -353,6 +359,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
                 {questions.length > 0 && (
                   <motion.div
                     ref={questionRef}
+                    id="question"
                     className="scroll-mt-24 overflow-hidden"
                     initial={still ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
@@ -392,14 +399,14 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
                   <>
                     {questions.length > 0 && (
                       <Button type="button" size="lg" className="mb-2 h-12 w-full text-base sm:hidden" onClick={() => questionRef.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })}>
-                        {fmt(T("Answer {n} short questions", "{n}টি ছোট প্রশ্নের উত্তর দিন"), { n: num(questions.length) })}
+                        {fmt(questions.length === 1 ? T("Answer one short question", "একটি ছোট প্রশ্নের উত্তর দিন") : T("Answer {n} short questions", "{n}টি ছোট প্রশ্নের উত্তর দিন"), { n: num(questions.length) })}
                       </Button>
                     )}
                     <Button
                       type="button" size="lg" variant={questions.length ? "outline" : "default"} disabled={busy || !!saving}
                       className="h-12 w-full px-6 text-base sm:h-13 sm:w-auto sm:text-lg" onClick={() => void finish()}
                     >
-                      {busy ? T("Wait a moment", "একটু অপেক্ষা করুন") : questions.length ? T("Skip these, show me what to do", "এগুলো বাদ দিয়ে কী করব দেখান") : T("That’s right, show me what to do", "ঠিক আছে, কী করব দেখান")}
+                      {busy ? T("Wait a moment", "একটু অপেক্ষা করুন") : questions.length > 1 ? T("Skip these, show me what to do", "এগুলো বাদ দিয়ে কী করব দেখান") : questions.length ? T("Skip this, show me what to do", "এটা বাদ দিয়ে কী করব দেখান") : T("That’s right, show me what to do", "ঠিক আছে, কী করব দেখান")}
                       {!busy && <ArrowRight aria-hidden />}
                     </Button>
                   </>

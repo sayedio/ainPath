@@ -71,6 +71,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       data-lang={initialLang}
       className={`dark ${sourceSans.variable} ${fraunces.variable} ${jetbrains.variable} ${notoBn.variable} ${hind.variable} h-full`}
       style={{ colorScheme: "dark" }}
+      // Lets Next jump to the top of a new page at once. Links inside a page still glide.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>

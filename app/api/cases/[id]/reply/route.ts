@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ok, fail, type Ctx } from "@/lib/api";
+import { ok, fail, formOf, type Ctx } from "@/lib/api";
 import { HttpError, checkFile, requireCase, requireConsent } from "@/lib/cases";
 import { cloudAllowed, isSample, llmJson, UNTRUSTED_NOTE } from "@/lib/llm";
 import { rateLimit } from "@/lib/rate-limit";
@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: Ctx) {
     rateLimit(req, "reply", 15);
     const c = await requireCase((await params).id);
     requireConsent(c);
-    const form = await req.formData();
+    const form = await formOf(req);
     let text = String(form.get("text") ?? "").trim().slice(0, 2000);
     const file = form.get("file");
     if (file instanceof File) {

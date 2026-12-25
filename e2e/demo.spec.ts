@@ -105,6 +105,35 @@ test("result: the day a letter was sent is remembered", async ({ page, context }
   await expect(page.getByText("Sent", { exact: true })).toHaveCount(0);
 });
 
+test("result: a question that was skipped can still be answered from there", async ({ page }) => {
+  const c = await (await post(page, "/api/cases", { channel: "other", lang: "en" })).json();
+  await post(page, `/api/cases/${c.id}/consent`, { processingMode: "LOCAL_OFFLINE", retentionDays: 1, sensitiveDataAck: true });
+  await post(page, `/api/cases/${c.id}`, { story: "The wrong item came.", facts: [["item_ordered", "Model A"], ["item_received", "Model B"], ["delivery_date", "2026-12-14"]].map(([key, value]) => ({ key, value, status: "confirmed" })), answered: ["payment"] }, "patch");
+  await post(page, `/api/cases/${c.id}/analyze`);
+  await page.goto(`/case/${c.id}/roadmap`);
+  await expect(heading(page, "Call the consumer helpline: 16121")).toBeVisible();
+  await expect(page.getByText("(you are here)")).toHaveCount(0);
+  await expect(page.getByText("One short question is still open.")).toBeVisible();
+  await page.getByRole("link", { name: "Answer now" }).click();
+  await expect(heading(page, "Where did you buy it?")).toBeInViewport();
+  await page.getByRole("button", { name: "Daraz", exact: true }).click();
+  await skipQuestions(page);
+  await page.getByRole("button", { name: "That’s right, show me what to do" }).click();
+  await page.waitForURL(/\/roadmap/);
+  await expect(heading(page, "Ask for a return in the Daraz app")).toBeVisible();
+  await expect(page.getByText(/still open/)).toHaveCount(0);
+});
+
+test("moving on always starts at the top of the next screen", async ({ page }) => {
+  await solved(page, "daraz", "roadmap");
+  await page.evaluate(() => window.scrollTo({ top: 99_999, behavior: "instant" }));
+  await page.getByRole("link", { name: "All letters and the PDF to print" }).last().click();
+  await page.waitForURL(/\/export/);
+  await expect(page.getByRole("article", { name: "Letter" })).toBeVisible();
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("own case: AI reads four pictures and asks only what they do not show", async ({ page }) => {
   await page.goto("/demo?own=1");
   await choose(page, ["order", "parcel", "rejected", "chat-address-en"].map(sample));

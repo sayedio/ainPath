@@ -1,4 +1,4 @@
-import { ok, fail, type Ctx } from "@/lib/api";
+import { ok, fail, formOf, type Ctx } from "@/lib/api";
 import { HttpError, requireCase, requireConsent } from "@/lib/cases";
 import { cloudAllowed, GROQ_API } from "@/lib/llm";
 import { rateLimit } from "@/lib/rate-limit";
@@ -14,7 +14,7 @@ export async function POST(req: Request, { params }: Ctx) {
     requireConsent(c);
     const key = process.env.GROQ_API_KEY?.trim();
     if (!key || !cloudAllowed(c)) throw new HttpError(403, "ai-not-allowed");
-    const form = await req.formData();
+    const form = await formOf(req);
     const sound = form.get("file");
     if (!(sound instanceof File) || !sound.size) throw new HttpError(400, "no-file");
     if (sound.size > 6 * 1024 * 1024) throw new HttpError(400, "file-too-large");

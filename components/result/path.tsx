@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronDown, ExternalLink } from "lucide-react";
-import { Check } from "lucide-react";
+import { Check, ChevronDown, ExternalLink } from "lucide-react";
 import { formatDateDisplay } from "@/lib/bn-format";
 import { useI18n } from "@/lib/i18n/context";
 import type { CaseView, RouteStep } from "@/lib/types";
@@ -11,7 +10,8 @@ import { cn } from "@/lib/utils";
 export function Path({ c, nowId }: { c: CaseView; nowId: string }) {
   const { T, bi } = useI18n();
   const steps = c.roadmap.steps;
-  const at = Math.max(0, steps.findIndex((s) => s.id === nowId));
+  // -1: what to do now is not one of these steps, so all of them are still ahead.
+  const at = steps.findIndex((s) => s.id === nowId);
   return (
     <section aria-labelledby="path">
       <h2 id="path" className="text-xl">{T("If that does not work", "এতে কাজ না হলে")}</h2>
