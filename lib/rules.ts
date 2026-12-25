@@ -11,7 +11,7 @@ import type {
 import { readChat, type ChatReading } from "./chat";
 import { enDays, toBnDigits } from "./bn-format";
 import { isCalendarDate, normForMatch } from "./text";
-import { addDaysIso, buildDeadlineClocks, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
+import { addDaysIso, buildDeadlineClocks, caseNow, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
 
 export { addDaysIso, daysBetween, todayIso };
@@ -47,7 +47,7 @@ const ATT = {
   terms: { en: "The seller's Terms of Sale", bn: "বিক্রেতার বিক্রয়ের শর্তাবলি" },
 };
 
-export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDeadlineClocks(c, now)): Roadmap {
+export function buildRoadmap(c: CaseRecord, now = caseNow(c), clocks = buildDeadlineClocks(c, now)): Roadmap {
   const dl = legacyDeadlineFromClocks(clocks);
   const steps: RouteStep[] = [];
   const chat = val(c, "chat_context");
@@ -159,8 +159,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           label: "needs_review",
           title: { en: "The chat may show you agreed. Check it before you go further", bn: "চ্যাটে মনে হচ্ছে আপনি রাজি ছিলেন। এগোনোর আগে মিলিয়ে দেখুন" },
           detail: {
-            en: "Your reply follows a message offering Model B. The rejection may be consistent with that. Ask whether the offer clearly named the model and price, and whether anything else was said. Don't assert you never agreed.",
-            bn: "আপনার উত্তরটি Model B প্রস্তাবের পরের বার্তা। বাতিলের কারণ এর সঙ্গে সামঞ্জস্যপূর্ণ হতে পারে। প্রস্তাবে মডেল ও দাম স্পষ্ট ছিল কি না এবং আর কী বলা হয়েছিল তা যাচাই করুন। কখনো রাজি হননি বলে দাবি করবেন না।",
+            en: "Your reply came right after an offer of a different item, so their reason may be right. Check whether the offer named the model and the price. Do not write that you never agreed.",
+            bn: "অন্য পণ্যের প্রস্তাবের ঠিক পরেই আপনি উত্তর দিয়েছেন, তাই ওদের কারণটি ঠিক হতে পারে। প্রস্তাবে মডেল আর দাম পরিষ্কার লেখা ছিল কি না দেখুন। “কখনো রাজি হইনি” লিখবেন না।",
           },
           where: { label: { en: "Consumer-rights volunteer or lawyer", bn: "ভোক্তা-অধিকার স্বেচ্ছাসেবক বা আইনজীবী" } },
           attach: [ATT.chat, ATT.reject, ATT.order],

@@ -38,11 +38,27 @@ const ids = (ev: Evidence[], kinds: Evidence["kind"][]) =>
 
 type Cand = IntakeCandidate;
 
+const COLOUR = /^(?:Colou?r|রঙ|রং|কালার)\s*[:：]\s*(.+)$/iu;
+
+/** The product on an order or a parcel: a labelled row, the row above its colour, or what the model saw. */
+function itemIn(ev: Evidence[], label: RegExp): Cand | undefined {
+  for (const e of ev) {
+    const rows = e.pages.flatMap((p) => normalizeDigits(usableEvidenceText(p.text)).split(/\r?\n/)).map((l) => l.trim()).filter(Boolean);
+    const named = rows.map((l) => l.match(label)?.[1]?.trim()).find(Boolean);
+    const at = rows.findIndex((l) => COLOUR.test(l));
+    const above = at > 0 && !/[:：]/.test(rows[at - 1]) ? rows[at - 1] : undefined;
+    const name = named ?? above ?? e.lines?.find((l) => l.role === "item")?.text;
+    if (!name) continue;
+    const colour = rows[at]?.match(COLOUR)?.[1].trim();
+    const value = colour && !normForMatch(name).includes(normForMatch(colour)) ? `${name}, ${colour}` : name;
+    return { value: value.slice(0, 300), evidenceIds: [e.id] };
+  }
+}
+
 export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const ev = c.evidence;
   const out: Partial<Record<FactKey, Cand>> = {};
   const order = normalizeDigits(joined(ev, ["order"]));
-  const delivery = normalizeDigits(joined(ev, ["delivery"]));
   const deliveryDates = ev.filter((e) => e.kind === "delivery").flatMap((e) =>
     datesOnLines(joined([e], ["delivery"]), /deliver|received on|ডেলিভারি|বিতরণ|পৌঁছে/iu)
       .map((value) => ({ value, evidenceIds: [e.id] }))
@@ -53,10 +69,15 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const put = (k: FactKey, v: string | undefined, kinds: Evidence["kind"][]) => {
     if (v) out[k] = { value: v, evidenceIds: ids(ev, kinds) };
   };
-  put("item_ordered", firstMatch(order, /(?:Item ordered|Product|অর্ডার করা পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
+  const kept = (kind: Evidence["kind"]) => ev.filter((e) => e.kind === kind);
+  out.item_ordered = itemIn(kept("order"), /^(?:Item ordered|Product|Item|অর্ডার করা পণ্য|পণ্য)[ \t]*[:：][ \t]*(.+)/iu);
   put("seller", firstMatch(order, /(?:Seller|Sold by|Shop|বিক্রেতা)(?:[ \t]*[:：][ \t]*|[ \t]+)(.+)/iu), ["order"]);
   put("order_date", datesOnLines(order, /order date|ordered on|placed on|অর্ডারের তারিখ/iu)[0], ["order"]);
-  put("item_received", firstMatch(delivery, /(?:Item delivered|Item in box|Item received|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["delivery"]);
+  if (!out.seller) {
+    const talk = ev.find((e) => e.kind === "chat" && e.lines?.some((l) => l.role === "shop"));
+    if (talk) out.seller = { value: talk.lines!.find((l) => l.role === "shop")!.text.slice(0, 120), evidenceIds: [talk.id] };
+  }
+  out.item_received = itemIn(kept("delivery"), /^(?:Item delivered|Item in box|Item received|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu);
   out.delivery_date = deliveryDates[0];
   out.delivery_date_alt = deliveryDates.find((d) => d.value !== deliveryDates[0].value);
 
@@ -116,7 +137,7 @@ function storyFallback(story: string): Record<string, string> {
   return o;
 }
 
-async function modelCandidates(c: CaseRecord) {
+async function modelCandidates(c: CaseRecord, useModel: boolean) {
   const sources = [
     { id: "story", text: usableEvidenceText(c.story), evidenceIds: [] as string[] },
     ...c.evidence.filter((e) => e.kind !== "terms").flatMap((e) =>
@@ -133,13 +154,15 @@ async function modelCandidates(c: CaseRecord) {
 
   const t0 = Date.now();
   const info = llmInfo(c);
-  const candidates: Partial<Record<FactKey, Cand>> = {};
+  // A quick refresh keeps what the model found in files that are still here. The full read comes after.
+  const candidates: Partial<Record<FactKey, Cand>> = useModel ? {} : Object.fromEntries(
+    Object.entries(previous?.candidates ?? {}).filter(([, v]) => v.evidenceIds.every((id) => c.evidence.some((e) => e.id === id))));
   let note = sources.length ? "model-disabled" : "no-source-text";
   let usedModel = false;
   let answered: Answered | undefined;
-  let reusable = !info.enabled || !sources.length;
+  let reusable = useModel && (!info.enabled || !sources.length);
 
-  if (info.enabled && sources.length) {
+  if (useModel && info.enabled && sources.length) {
     try {
       const raw = await llmJson(c, {
         schema: IntakeSchema,
@@ -191,8 +214,8 @@ async function modelCandidates(c: CaseRecord) {
   return { hash, candidates, run, reused: false };
 }
 
-export async function runIntake(c: CaseRecord): Promise<{ facts: Fact[]; run: AgentRun; reused: boolean }> {
-  const intake = await modelCandidates(c);
+export async function runIntake(c: CaseRecord, opts: { model?: boolean } = {}): Promise<{ facts: Fact[]; run: AgentRun; reused: boolean }> {
+  const intake = await modelCandidates(c, opts.model !== false);
   const docs = docFacts(c);
   const previous = new Map(c.facts.map((f) => [f.key, f]));
   const facts: Fact[] = [];

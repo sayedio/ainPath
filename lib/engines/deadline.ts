@@ -24,6 +24,10 @@ export const daysBetween = (a: string, b: string) =>
   Math.round((new Date(b + "T00:00:00Z").getTime() - new Date(a + "T00:00:00Z").getTime()) / DAY);
 export const todayIso = (now = new Date()) => bdDay.format(now);
 
+/** The sample pictures carry fixed dates. After the day they were made for, the samples stay on that day. */
+const SAMPLE_DAY = new Date("2026-12-26T06:00:00Z");
+export const caseNow = (c: Pick<CaseRecord, "fixture">, now = new Date()) => (c.fixture && now > SAMPLE_DAY ? SAMPLE_DAY : now);
+
 const fact = (c: CaseRecord, k: FactKey): Fact | undefined => c.facts.find((f) => f.key === k);
 
 const EXPIRING_SOON_DAYS = 3;
@@ -110,7 +114,7 @@ function conflictRefuse(
 }
 
 /** Build all applicable clocks for a case. */
-export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineClock[] {
+export function buildDeadlineClocks(c: CaseRecord, now = caseNow(c)): DeadlineClock[] {
   const clocks: DeadlineClock[] = [];
   const delivery = fact(c, "delivery_date");
   const alt = fact(c, "delivery_date_alt");

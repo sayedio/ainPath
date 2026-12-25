@@ -69,7 +69,7 @@ export function replyAdvice(kind: ReplyKind, chatContext: string | undefined): R
     case "refuse":
       return {
         meaning: { en: "They will not take it back.", bn: "ওরা পণ্য ফেরত নেবে না।" },
-        next: { en: "Ask for the reason in writing and keep a screenshot. If they still refuse, use “If that does not work” below.", bn: "কারণটা লিখে দিতে বলুন, স্ক্রিনশট রাখুন। তবুও না মানলে নিচের “কাজ না হলে” অংশ দেখুন।" },
+        next: { en: "Ask for the reason in writing and keep a screenshot. If they still refuse, go to the next step on your path.", bn: "কারণটা লিখে দিতে বলুন, স্ক্রিনশট রাখুন। তবুও না মানলে পরের ধাপে যান।" },
         answer: {
           en: "I received a different item from the one I ordered. Please tell me in writing why you will not exchange it or return my money. If this is not solved, I will complain to the consumer directorate.",
           bn: "আমি যা অর্ডার করেছি তার বদলে অন্য পণ্য পেয়েছি। কেন বদলে দেবেন না বা টাকা ফেরত দেবেন না, লিখে জানান। সমাধান না হলে আমি ভোক্তা অধিদপ্তরে অভিযোগ করব।",

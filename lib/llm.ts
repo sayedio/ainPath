@@ -8,8 +8,8 @@ import type { CaseRecord } from "./types";
 export const sha = (s: string | Buffer) =>
   crypto.createHash("sha256").update(s).digest("hex");
 
-/** Bumped when the consent text changes. v1.2 says that screenshots themselves go to the cloud. */
-export const CONSENT_VERSION = "pdpa2026-v1.2";
+/** Bumped when the consent text changes. v1.3 names voice too, and is one plain choice: AI or no AI. */
+export const CONSENT_VERSION = "pdpa2026-v1.3";
 export const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 /** Separate quota from the main model, so it can take over when that one is rate limited. */
 const BACKUP_MODEL = "openai/gpt-oss-20b";
@@ -23,7 +23,7 @@ export const cloudAllowed = (c: CaseRecord) =>
   c.processingMode === "CLOUD_REGIONAL" && !!c.consent?.sensitiveDataAck && !c.consent.withdrawnAt &&
   c.consent.processingMode === "CLOUD_REGIONAL" && c.consent.version === CONSENT_VERSION;
 
-const isSample = (c: CaseRecord) => !!c.fixture && c.consent?.version === "demo-synthetic-v1";
+export const isSample = (c: CaseRecord) => !!c.fixture && c.consent?.version === "demo-synthetic-v1";
 
 function modelConfig(c: CaseRecord): Config | null {
   const consent = c.consent;

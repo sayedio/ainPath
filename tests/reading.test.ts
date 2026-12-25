@@ -22,7 +22,8 @@ const start = async (body: unknown) => (await create(json(body))).json() as Prom
 beforeEach(() => {
   vi.stubEnv("AINPATH_SQLITE_PATH", ":memory:");
   vi.stubEnv("GROQ_API_KEY", "");
-  vi.stubEnv("AINPATH_SAVED_AI", "0");
+  // The samples are pictures, read from the AI answers saved for them. A buyer's own case never uses those.
+  vi.stubEnv("AINPATH_SAVED_AI", "1");
   vi.stubEnv("AINPATH_LOCAL_MODEL", "");
   vi.stubEnv("VERCEL", "");
 });
@@ -85,7 +86,7 @@ it("refuses half-typed dates and still opens a case that already holds one", asy
 it("keeps an edited letter until a fact changes, and starts the 90-day clock on filing", async () => {
   const c = await start({ fixture: "daraz", lang: "bn" });
   expect(c.drafts.dncrp_bn).toContain("জাতীয় ভোক্তা-অধিকার সংরক্ষণ অধিদপ্তর");
-  expect(c.drafts.platform_en).toContain("Buyer: yes");
+  expect(c.drafts.platform_en).toContain("Buyer: হ্যাঁ, ঠিক আছে");
   const send = async (body: unknown) => (await patch(json(body, "PATCH"), ctx(c.id))).json() as Promise<CaseView>;
   expect((await send({ letter: { target: "dncrp", lang: "bn", text: "আমার লেখা" } })).drafts.dncrp_bn).toBe("আমার লেখা");
   expect((await send({ facts: [{ key: "seller", value: "New Shop" }] })).drafts.dncrp_bn).toContain("New Shop");
@@ -111,7 +112,6 @@ it("writes calendar lines short enough for calendar apps", () => {
 });
 
 it("answers the samples from saved AI, and says so", async () => {
-  vi.stubEnv("AINPATH_SAVED_AI", "1");
   const c = (await getCase((await start({ fixture: "daraz", lang: "bn" })).id))!;
   for (const fact of c.facts) if (fact.value) fact.status = "confirmed";
   await runPipeline(c, () => {});

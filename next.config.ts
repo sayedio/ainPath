@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js", "unpdf", "pdfkit", "@neondatabase/serverless"],
+  // The sample pictures and the recorded AI answers are read from disk by the API.
+  outputFileTracingIncludes: { "/api/**": ["./public/samples/*.png", "./fixtures/*"] },
+  // Story, documents and facts are one screen now. Old links still open it.
+  redirects: async () => [
+    { source: "/case/:id/:old(story|documents|confirm)", destination: "/case/:id/desk", permanent: false },
+    { source: "/case/:id", destination: "/case/:id/desk", permanent: false },
+  ],
   // Keep pages out of other sites' frames and stop browsers from guessing file types.
   headers: async () => [{
     source: "/:path*",

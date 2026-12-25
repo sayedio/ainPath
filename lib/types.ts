@@ -54,6 +54,16 @@ export interface EvidencePage {
   confidence: number;
 }
 
+/** One chat bubble or text row on a picture, with its place as fractions of the width and height. */
+export interface EvidenceLine {
+  /** L and R are chat bubbles by side, T is any other text */
+  side: "L" | "R" | "T";
+  text: string;
+  box?: [number, number, number, number];
+  /** shop: the name in a chat header. item: a product the model saw, in its own words */
+  role?: "shop" | "item";
+}
+
 export interface Evidence {
   id: string;
   kind: EvidenceKind;
@@ -65,6 +75,11 @@ export interface Evidence {
   extraction: "text" | "ocr" | "vision" | "manual" | "failed";
   /** vision model that read the image, and the date if the answer was recorded earlier */
   readBy?: { model: string; savedAt?: string };
+  /** what the vision model read, line by line, so every fact can point at its place on the picture */
+  lines?: EvidenceLine[];
+  size?: { w: number; h: number };
+  /** the app or site the model recognised, such as Messenger or Daraz */
+  app?: string;
   /** user-corrected text overrides OCR output */
   corrected?: boolean;
   /** suspected prompt injection found in the document text */
@@ -332,6 +347,8 @@ export interface CaseRecord {
   /** letters edited by the buyer, keyed "platform_bn" etc. */
   letters?: Partial<Record<`${LetterTarget}_${Lang}`, string>>;
   filings?: Filing[];
+  /** questions the buyer answered or skipped, so they are not asked again */
+  answered?: string[];
   fixture?: string;
   demoModelEligible?: boolean;
   pipelineCache?: PipelineCache;
@@ -344,6 +361,10 @@ export interface CaseView extends Omit<CaseRecord, "pipelineCache" | "demoModelE
   authorities: Authority[];
   limits: { maxMb: number; maxPages: number; maxFiles: number };
   llm: { enabled: boolean; model: string; mode: "live" | "saved" | "rules" };
+  /** can this server read pictures and voice with AI, and did the buyer allow it for this case */
+  ai: { available: boolean; allowed: boolean };
+  /** the day deadlines are counted from: today, or the fixed day of the samples */
+  today: string;
   /** where this deployment keeps case data */
   storage: "local" | "hosted";
   /** current letters in both languages: the buyer's edit, or the generated text */

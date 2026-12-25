@@ -81,7 +81,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
         <h1 className="text-2xl sm:text-3xl">{C.title}</h1>
         <p className="mt-4 text-muted-foreground">{C.noAnalysis}</p>
         <div className="mt-6 flex gap-3">
-          <Button render={<Link href={`/case/${id}/confirm`} />}>{C.goConfirm}</Button>
+          <Button render={<Link href={`/case/${id}/desk`} />}>{C.goConfirm}</Button>
           <Button variant="outline" disabled={!!busy} onClick={() => void rerun()}>
             {busy === "rerun" ? <BusyInline label={t.common.reanalysing} /> : t.confirm.run}
           </Button>
@@ -147,7 +147,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
             ) : (
               <p className="text-sm">
                 {T("There is no readable chat in this case yet.", "এই কেসে এখনো পড়ার মতো চ্যাট নেই।")}{" "}
-                <Link href={`/case/${id}/documents`} className="font-medium text-primary underline underline-offset-4">
+                <Link href={`/case/${id}/desk`} className="font-medium text-primary underline underline-offset-4">
                   {T("Add the chat", "চ্যাট যোগ করুন")}
                 </Link>
               </p>

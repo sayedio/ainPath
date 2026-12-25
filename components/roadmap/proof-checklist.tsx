@@ -37,7 +37,7 @@ export function ProofChecklist({ data }: { data: CaseView }) {
             </div>
             {!i.have && (
               <Link
-                href={`/case/${data.id}/documents`}
+                href={`/case/${data.id}/desk`}
                 aria-label={`${T("Add", "যোগ করুন")}: ${bi(i.title)}`}
                 className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >

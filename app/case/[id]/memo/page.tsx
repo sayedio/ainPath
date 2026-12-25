@@ -37,7 +37,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
       <div>
         <h1 className="text-2xl sm:text-3xl">{M.title}</h1>
         <p className="mt-4 text-muted-foreground">{t.compare.noAnalysis}</p>
-        <Button render={<Link href={`/case/${id}/confirm`} />} className="mt-6">
+        <Button render={<Link href={`/case/${id}/desk`} />} className="mt-6">
           {t.confirm.run}
         </Button>
         <StepNav caseId={id} back="compare" />

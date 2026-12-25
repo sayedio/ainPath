@@ -54,7 +54,7 @@ const subscribe = (l: () => void) => {
 export function useCase(id: string) {
   const entry = useSyncExternalStore(subscribe, () => cases.get(id) ?? EMPTY, () => EMPTY);
   useEffect(() => {
-    if (!cases.get(id)) void load(id);
+    if (id && !cases.get(id)) void load(id);
   }, [id]);
   const refresh = useCallback(() => {
     if (!cases.get(id)?.data) put(id, EMPTY);
