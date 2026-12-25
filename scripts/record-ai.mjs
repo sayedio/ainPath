@@ -11,11 +11,13 @@ const send = async (path, body, method = "POST") => {
 };
 const pause = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let missing = 0;
+/** What the desk confirms when the buyer says "that's right" (components/desk/desk.tsx). The model is told what is confirmed, so this must match. */
+const SEEN = ["item_ordered", "item_received", "seller", "order_date", "delivery_date", "rejection_reason", "prior_action", "chat_context"];
 
 for (const fixture of ["daraz", "facebook"]) for (const variant of ["address", "substitution"]) for (const lang of ["bn", "en"]) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const c = await (await send("/api/cases", { fixture, variant, lang })).json();
-    await send(`/api/cases/${c.id}`, { facts: c.facts.filter((f) => f.value).map((f) => ({ key: f.key, status: "confirmed" })) }, "PATCH");
+    await send(`/api/cases/${c.id}`, { facts: c.facts.filter((f) => f.value && f.status === "candidate" && SEEN.includes(f.key)).map((f) => ({ key: f.key, status: "confirmed" })) }, "PATCH");
     const events = (await (await send(`/api/cases/${c.id}/analyze`)).text()).trim().split("\n").map((l) => JSON.parse(l));
     const runs = events.at(-1).case?.analysis?.runs ?? [];
     const failed = runs.filter((r) => ["intake", "research", "review", "verify_p2"].includes(r.agent) && (r.status === "fallback" || ["rules", "skipped"].includes(r.model)));

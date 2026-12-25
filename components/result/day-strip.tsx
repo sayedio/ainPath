@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { formatDateDisplay, toBnDigits } from "@/lib/bn-format";
 import { useI18n } from "@/lib/i18n/context";
 import type { DeadlineClock } from "@/lib/types";
@@ -11,7 +11,6 @@ const DAY = 86_400_000;
 /** A deadline as days on a strip: the ones that are gone, today, and the ones left. */
 export function DayStrip({ clock, large }: { clock: DeadlineClock; large?: boolean }) {
   const { T, bi, lang, fmt } = useI18n();
-  const still = useReducedMotion();
   if (!clock.dueDate || !clock.triggerDate || clock.daysRemaining === undefined) return null;
   const total = Math.round((Date.parse(clock.dueDate) - Date.parse(clock.triggerDate)) / DAY);
   const left = clock.daysRemaining;
@@ -45,11 +44,12 @@ export function DayStrip({ clock, large }: { clock: DeadlineClock; large?: boole
         {Array.from({ length: cells }, (_, i) => (
           <span key={i} className="relative min-w-0 flex-1 overflow-hidden rounded-[2px] bg-foreground/10">
             {i >= gone && <span className={cn("absolute inset-0", fill)} />}
-            {i < gone && !still && (
+            {i < gone && (
               <motion.span
-                className={cn("absolute inset-0 origin-bottom", fill)}
+                className={cn("absolute inset-0 origin-bottom motion-reduce:hidden", fill)}
                 initial={{ scaleY: 1 }}
-                animate={{ scaleY: 0 }}
+                whileInView={{ scaleY: 0 }}
+                viewport={{ once: true }}
                 transition={{ delay: 0.35 + i * 0.03, duration: 0.18, ease: "easeIn" }}
               />
             )}

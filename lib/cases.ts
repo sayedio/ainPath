@@ -239,7 +239,7 @@ export function removeEvidence(c: CaseRecord, evId: string) {
   resetEvidenceFacts(c, evId);
 }
 
-export async function createCase(opts: {
+interface NewCase {
   lang: Lang;
   channel: Channel;
   paymentChannel?: PaymentChannel;
@@ -248,7 +248,10 @@ export async function createCase(opts: {
   story?: string;
   fixture?: "daraz" | "facebook";
   variant?: ChatVariant;
-}): Promise<CaseRecord> {
+}
+
+/** A new case that is not saved yet. */
+export async function draftCase(opts: NewCase): Promise<{ c: CaseRecord; files: PendingFile[] }> {
   const now = new Date().toISOString();
   const retentionDays = opts.retentionDays ?? 7;
   const expires = new Date(Date.now() + retentionDays * 86400000).toISOString();
@@ -292,6 +295,11 @@ export async function createCase(opts: {
       await addEvidence(c, { filename: d.name, mime: d.mime, buf: readFixtureFile(d), kind: d.kind, id: sampleId(d.name) }, files);
   }
   await refreshFacts(c);
+  return { c, files };
+}
+
+export async function createCase(opts: NewCase): Promise<CaseRecord> {
+  const { c, files } = await draftCase(opts);
   await purgeExpiredCases();
   await saveCase(c, files);
   return c;

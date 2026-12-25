@@ -86,7 +86,8 @@ it("refuses half-typed dates and still opens a case that already holds one", asy
 it("keeps an edited letter until a fact changes, and starts the 90-day clock on filing", async () => {
   const c = await start({ fixture: "daraz", lang: "bn" });
   expect(c.drafts.dncrp_bn).toContain("জাতীয় ভোক্তা-অধিকার সংরক্ষণ অধিদপ্তর");
-  expect(c.drafts.platform_en).toContain("Buyer: হ্যাঁ, ঠিক আছে");
+  expect(c.drafts.platform_en).toContain("Me: হ্যাঁ, ঠিক আছে");
+  expect(c.drafts.platform_bn).toContain("আমি: হ্যাঁ, ঠিক আছে");
   const send = async (body: unknown) => (await patch(json(body, "PATCH"), ctx(c.id))).json() as Promise<CaseView>;
   expect((await send({ letter: { target: "dncrp", lang: "bn", text: "আমার লেখা" } })).drafts.dncrp_bn).toBe("আমার লেখা");
   expect((await send({ facts: [{ key: "seller", value: "New Shop" }] })).drafts.dncrp_bn).toContain("New Shop");

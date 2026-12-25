@@ -207,12 +207,14 @@ export function ItemPicture({ name, f, other, c, busy, onPoint, wrong }: {
             type="button"
             disabled={!onPoint}
             onClick={() => onPoint?.(ev.id, f.value)}
-            className="grid size-full place-items-center rounded-lg bg-white p-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            className="size-full rounded-lg bg-white p-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
             initial={still ? false : { opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
           >
-            <Cutout url={fileUrl(c.id, ev.id)} size={ev.size} line={line} lines={ev.lines} label={f.value} className="h-full max-h-32 border-0 sm:max-h-40" />
+            <span className="grid size-full place-items-center [container-type:size]">
+              <Cutout contain url={fileUrl(c.id, ev.id)} size={ev.size} line={line} label={f.value} className="border-0" />
+            </span>
           </motion.button>
         ) : (
           <span className={cn("px-3 text-center text-sm text-muted-foreground", busy && !f && "animate-pulse")}>

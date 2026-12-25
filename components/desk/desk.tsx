@@ -41,6 +41,7 @@ interface Sheet {
   lines: EvidenceLine[];
   until?: number;
   error?: string;
+  plain?: boolean;
   ev?: Evidence;
 }
 
@@ -408,6 +409,7 @@ function Status({ sheet, ai, allowed, onStart }: { sheet: Sheet; ai: boolean; al
   const { T, bi, lang, fmt } = useI18n();
   const num = (n: number) => (lang === "bn" ? toBnDigits(n) : String(n));
   const last = sheet.lines.findLast((l) => l.role !== "shop")?.text;
+  const noAi = <span className="block text-sm text-muted-foreground">{T("The AI’s limit for today is used up. We read it the simple way, so check it.", "আজকের মতো এআইয়ের সীমা শেষ। সাধারণভাবে পড়া হয়েছে, তাই একটু মিলিয়ে নিন।")}</span>;
   if (!allowed)
     return <Button type="button" className="h-11" onClick={onStart}>{T("Start reading", "পড়া শুরু করুন")}</Button>;
   if (sheet.state === "cooling") return <Cooling until={sheet.until ?? 0} />;
@@ -428,7 +430,7 @@ function Status({ sheet, ai, allowed, onStart }: { sheet: Sheet; ai: boolean; al
       <p className="flex min-w-0 items-start gap-2 pt-2 leading-snug">
         <span aria-hidden className="mt-1.5 size-2 shrink-0 animate-pulse rounded-full bg-primary" />
         <span className="line-clamp-2 min-w-0 break-words">
-          {last ?? (sheet.state === "waiting" ? T("Next", "এরপর এটি") : ai ? T("AI is looking at it", "এআই দেখছে") : T("Reading without AI. This takes a little longer.", "এআই ছাড়া পড়ছি। একটু বেশি সময় লাগবে।"))}
+          {last ?? (sheet.state === "waiting" ? T("Next", "এরপর এটি") : ai && !sheet.plain ? T("AI is looking at it", "এআই দেখছে") : T("Reading without AI. This takes a little longer.", "এআই ছাড়া পড়ছি। একটু বেশি সময় লাগবে।"))}
         </span>
       </p>
     );
@@ -439,6 +441,7 @@ function Status({ sheet, ai, allowed, onStart }: { sheet: Sheet; ai: boolean; al
       {count > 0 && <> · {fmt(T("{n} lines read by AI", "এআই {n} লাইন পড়েছে"), { n: num(count) })}</>}
       {!count && sheet.ev?.extraction === "failed" && <> · {T("could not be read", "পড়া যায়নি")}</>}
       {sheet.ev?.corrected && <> · {T("corrected by you", "আপনি ঠিক করেছেন")}</>}
+      {sheet.plain && noAi}
     </p>
   );
 }

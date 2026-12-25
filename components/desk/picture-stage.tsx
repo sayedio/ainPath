@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { useFit } from "@/hooks/use-fit";
-import { applyFit, type Box } from "@/lib/fit-boxes";
+import { useBoxes } from "@/hooks/use-boxes";
+import type { Box } from "@/lib/fit-boxes";
 import { useI18n } from "@/lib/i18n/context";
 import type { EvidenceLine } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -35,8 +35,8 @@ export function PictureStage({ url, alt, lines, reading, marks, thread, classNam
   const still = useReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const fit = useFit(url, lines);
-  const boxes = lines.map((l) => (!l.box ? null : l.role === "item" ? (pictured(l) ? (l.box as Box) : null) : cover(applyFit(l.box as Box, fit))));
+  const placed = useBoxes(url, lines);
+  const boxes = lines.map((l, i) => (!placed[i] ? null : l.role === "item" ? (pictured(l) ? placed[i] : null) : cover(placed[i])));
 
   // The view follows the pen, and later the line somebody asks about.
   const at = reading ? lines.length - 1 : marks?.length ? marks[0] : thread ? thread.ask : -1;
@@ -126,18 +126,18 @@ function Tag({ children, style, delay }: { children: React.ReactNode; style: Rea
 }
 
 /** A piece cut out of the buyer's own picture, such as the product itself. */
-export function Cutout({ url, size, line, lines, label, className }: {
+export function Cutout({ url, size, line, label, contain, className }: {
   url: string;
   size?: { w: number; h: number };
   line: EvidenceLine | undefined;
-  lines?: EvidenceLine[];
   label: string;
+  /** as large as fits in a parent of fixed size (the parent needs `[container-type:size]`) */
+  contain?: boolean;
   className?: string;
 }) {
-  const fit = useFit(url, lines);
   if (!line?.box || !size) return null;
-  const [a, b, c, d] = line.role === "item" ? (line.box as Box) : applyFit(line.box as Box, fit);
-  const pad = line.role === "item" ? 0.004 : 0.018;
+  const [a, b, c, d] = line.box;
+  const pad = 0.004;
   const x1 = Math.max(0, a - pad), y1 = Math.max(0, b - pad), x2 = Math.min(1, c + pad), y2 = Math.min(1, d + pad);
   const w = x2 - x1, h = y2 - y1;
   return (
@@ -147,6 +147,7 @@ export function Cutout({ url, size, line, lines, label, className }: {
       className={cn("block max-w-full rounded-md border border-border bg-white bg-no-repeat", className)}
       style={{
         aspectRatio: `${w * size.w} / ${h * size.h}`,
+        ...(contain ? { width: `min(100cqw, calc(100cqh * ${((w * size.w) / (h * size.h)).toFixed(4)}))` } : {}),
         backgroundImage: `url("${url}")`,
         backgroundSize: `${100 / w}% ${100 / h}%`,
         backgroundPosition: `${w < 1 ? (x1 / (1 - w)) * 100 : 0}% ${h < 1 ? (y1 / (1 - h)) * 100 : 0}%`,

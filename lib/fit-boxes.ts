@@ -43,3 +43,48 @@ export const applyFit = ([x1, y1, x2, y2]: Box, { scale, shift }: Fit): Box => {
   const y = (v: number) => Math.min(1, Math.max(0, v * scale + shift));
   return [x1, y(y1), x2, y(y2)];
 };
+
+/**
+ * After the overall stretch, each box is set on its own lines of text: from the first row of letters
+ * it touches to the last one. A box that touches no clear text stays where it is.
+ */
+export function snapToText(grey: ArrayLike<number>, w: number, h: number, box: Box): Box {
+  const [x1, y1, x2, y2] = box;
+  const from = Math.max(0, Math.floor(x1 * w)), to = Math.min(w - 1, Math.ceil(x2 * w));
+  const reach = Math.ceil(0.03 * h);
+  const top = Math.max(0, Math.floor(y1 * h) - reach), end = Math.min(h, Math.ceil(y2 * h) + reach);
+  if (to - from < 4 || end - top < 4) return box;
+  const ink: number[] = [];
+  for (let y = top; y < end; y++) {
+    let sum = 0;
+    for (let x = from; x < to; x++) {
+      const d = Math.abs(grey[y * w + x + 1] - grey[y * w + x]);
+      if (d > 14) sum += Math.min(90, d); // paper grain and soft shadows are not letters
+    }
+    ink.push(sum / (to - from));
+  }
+  const strong = [...ink].sort((a, b) => b - a)[Math.floor(ink.length * 0.1)];
+  if (strong < 1.5) return box;
+  // Runs of rows with letters in them.
+  const runs: [number, number][] = [];
+  for (let i = 0; i < ink.length; i++) {
+    if (ink[i] < strong * 0.22) continue;
+    const last = runs.at(-1);
+    if (last && i - last[1] <= 3) last[1] = i;
+    else runs.push([i, i]);
+  }
+  const a = y1 * h - top, b = y2 * h - top;
+  const mine = runs.filter(([s, e]) => {
+    const shared = Math.min(e, b) - Math.max(s, a);
+    return shared > 0 && shared >= (e - s + 1) * 0.4;
+  });
+  if (!mine.length) return box;
+  const pad = 0.006 * h;
+  const ny1 = (mine[0][0] + top - pad) / h, ny2 = (mine.at(-1)![1] + 1 + top + pad) / h;
+  return ny2 - ny1 > (y2 - y1) * 1.7 ? box : [x1, Math.max(0, ny1), x2, Math.min(1, ny2)];
+}
+
+export function placeBoxes(grey: ArrayLike<number>, w: number, h: number, boxes: Box[]): Box[] {
+  const fit = fitRows(grey, w, h, boxes);
+  return boxes.map((b) => snapToText(grey, w, h, applyFit(b, fit)));
+}

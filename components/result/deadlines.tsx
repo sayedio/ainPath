@@ -30,9 +30,9 @@ export function Deadlines({ c, except }: { c: CaseView; except?: string }) {
 
   return (
     <section aria-labelledby="dates">
-      <h2 id="dates" className="text-xl">{T("Dates to keep", "যে তারিখগুলো মনে রাখবেন")}</h2>
+      <h2 id="dates" className="text-xl">{shown.length || waiting.length ? T("Dates to keep", "যে তারিখগুলো মনে রাখবেন") : T("Do not miss the last day", "শেষ দিনটা যেন ভুলে না যান")}</h2>
       {pinned && <p className="mt-1 text-sm text-muted-foreground">{fmt(T("In this example today is {d}.", "এই উদাহরণে আজকের দিন ধরা হয়েছে {d}।"), { d: formatDateDisplay(c.today, lang) })}</p>}
-      <ul className="mt-4 grid gap-6">
+      <ul className={shown.length || waiting.length ? "mt-4 grid gap-6" : "hidden"}>
         {shown.map((x) => <li key={x.clockId}><DayStrip clock={x} /></li>)}
         {waiting.map((x) => (
           <li key={x.clockId}>

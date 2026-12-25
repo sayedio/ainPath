@@ -5,7 +5,7 @@ export function LetterBody({ text }: { text: string }) {
     if (p.startsWith("## ")) return <h3 key={i} className="mt-2 text-lg">{p.slice(3)}</h3>;
     if (lines.every((l) => l.startsWith("> ")))
       return (
-        <blockquote key={i} className="grid gap-1 border-l-2 border-primary pl-4 text-foreground/85">
+        <blockquote key={i} className="grid gap-1 border-l-2 border-primary pl-4 opacity-85">
           {lines.map((l, j) => <p key={j} className="break-words">{l.slice(2)}</p>)}
         </blockquote>
       );

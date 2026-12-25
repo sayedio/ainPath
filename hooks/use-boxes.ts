@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fitRows, NO_FIT, type Box, type Fit } from "@/lib/fit-boxes";
+import { useEffect, useMemo, useState } from "react";
+import { placeBoxes, type Box } from "@/lib/fit-boxes";
 import type { EvidenceLine } from "@/lib/types";
 
 type Grey = { data: Uint8Array; w: number; h: number };
@@ -16,7 +16,7 @@ function greyOf(url: string): Promise<Grey | null> {
       const img = new Image();
       img.src = url;
       await img.decode();
-      const h = 460, w = Math.max(1, Math.round((img.naturalWidth / img.naturalHeight) * h));
+      const h = 640, w = Math.max(1, Math.round((img.naturalWidth / img.naturalHeight) * h));
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
@@ -36,24 +36,19 @@ function greyOf(url: string): Promise<Grey | null> {
   return made;
 }
 
-/** How to move this picture's boxes so that they sit on the text. */
-export function useFit(url: string | undefined, lines: EvidenceLine[] | undefined): Fit {
-  const boxes = (lines ?? []).filter((l) => l.box && l.role !== "item").map((l) => l.box as Box);
-  const key = url && boxes.length >= 3 ? `${url}|${boxes.length}` : "";
-  const [fits, setFits] = useState<Record<string, Fit>>({});
-  const [last, setLast] = useState<{ url?: string; fit: Fit }>({ fit: NO_FIT });
+/** Where to draw each line's mark: the AI's box, set exactly on the text in the picture. */
+export function useBoxes(url: string | undefined, lines: EvidenceLine[]): (Box | null)[] {
+  const [seen, setSeen] = useState<{ url: string; grey: Grey } | null>(null);
   useEffect(() => {
-    if (!key || !url) return;
+    if (!url) return;
     let live = true;
-    void greyOf(url).then((g) => {
-      if (!live || !g) return;
-      const fit = fitRows(g.data, g.w, g.h, boxes);
-      setFits((f) => ({ ...f, [key]: fit }));
-      setLast({ url, fit });
-    });
+    void greyOf(url).then((grey) => { if (live && grey) setSeen({ url, grey }); });
     return () => { live = false; };
-    // The boxes are named by the key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, url]);
-  return fits[key] ?? (last.url === url ? last.fit : NO_FIT);
+  }, [url]);
+  const grey = seen?.url === url ? seen?.grey : undefined;
+  return useMemo(() => {
+    const text = lines.filter((l) => l.box && l.role !== "item");
+    const placed = grey ? placeBoxes(grey.data, grey.w, grey.h, text.map((l) => l.box as Box)) : text.map((l) => l.box as Box);
+    return lines.map((l) => (!l.box ? null : l.role === "item" ? (l.box as Box) : placed[text.indexOf(l)]));
+  }, [lines, grey]);
 }

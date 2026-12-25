@@ -1,6 +1,6 @@
 import { ok, fail, type Ctx } from "@/lib/api";
 import { HttpError, requireCase, requireConsent } from "@/lib/cases";
-import { cloudAllowed } from "@/lib/llm";
+import { cloudAllowed, GROQ_API } from "@/lib/llm";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: Ctx) {
     body.append("language", form.get("lang") === "en" ? "en" : "bn");
     body.append("temperature", "0");
     body.append("response_format", "json");
-    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    const res = await fetch(`${GROQ_API}/audio/transcriptions`, {
       method: "POST", headers: { authorization: "Bearer " + key }, body, redirect: "error", signal: AbortSignal.timeout(30_000),
     }).catch(() => undefined);
     if (res?.status === 429) throw new HttpError(429, "ai-busy");

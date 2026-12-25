@@ -24,6 +24,8 @@ export interface Shot {
   until?: number;
   evidenceId?: string;
   error?: string;
+  /** the AI's daily limit was reached, so this picture was read the plain way */
+  plain?: boolean;
 }
 
 interface Desk {
@@ -125,7 +127,7 @@ export function dropShot(key: string) {
 }
 
 export function retryShot(key: string) {
-  patch(key, { state: "waiting", error: undefined, lines: [] });
+  patch(key, { state: "waiting", error: undefined, plain: undefined, lines: [] });
   void pump();
 }
 
@@ -201,6 +203,7 @@ async function read(id: string, shot: Shot): Promise<boolean> {
         // A long wait means that today's quota is used up: keep the picture and ask the buyer instead.
         const seconds = out.retry > 45 ? 0 : out.retry;
         waited += seconds || 99;
+        if (!seconds) patch(shot.key, { plain: true });
         if (seconds) {
           patch(shot.key, { state: "cooling", lines: [], until: Date.now() + seconds * 1000 });
           await new Promise((r) => setTimeout(r, seconds * 1000 + 300));

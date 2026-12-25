@@ -10,7 +10,9 @@ export const sha = (s: string | Buffer) =>
 
 /** Bumped when the consent text changes. v1.3 names voice too, and is one plain choice: AI or no AI. */
 export const CONSENT_VERSION = "pdpa2026-v1.3";
-export const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+/** GROQ_BASE_URL points the browser tests at a stand-in, so they never use up the real quota. */
+export const GROQ_API = (process.env.GROQ_BASE_URL?.trim() || "https://api.groq.com") + "/openai/v1";
+export const GROQ_URL = GROQ_API + "/chat/completions";
 /** Separate quota from the main model, so it can take over when that one is rate limited. */
 const BACKUP_MODEL = "openai/gpt-oss-20b";
 

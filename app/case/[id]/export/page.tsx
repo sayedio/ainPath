@@ -1,319 +1,179 @@
 "use client";
 
 import { use, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { StepNav } from "@/components/case-shell";
-import { Stamp } from "@/components/stamp";
+import { ArrowLeft, ChevronDown, ExternalLink, FileDown, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
+import { CaseLoading, CaseMissing } from "@/components/case-loading";
 import { LetterCard } from "@/components/letter-card";
 import { ReporterDetailsModal } from "@/components/reporter-details-modal";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { useCase } from "@/hooks/use-case";
-import { useI18n } from "@/lib/i18n/context";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useCase, useCaseAction } from "@/hooks/use-case";
 import { deleteCase, exportUrl, patchCase } from "@/lib/client";
-import { formatDateDisplay } from "@/lib/bn-format";
+import { useI18n } from "@/lib/i18n/context";
 import { factDisplay } from "@/lib/labels";
-import { nextAction } from "@/lib/next-action";
 import { setLastCase } from "@/lib/last-case";
-import type { ReporterDetails } from "@/lib/types";
-import { toast } from "sonner";
+import { nextAction } from "@/lib/next-action";
+import type { LetterTarget, ReporterDetails } from "@/lib/types";
 
-export default function ExportPage({ params }: { params: Promise<{ id: string }> }) {
+const TARGETS: LetterTarget[] = ["platform", "seller", "dncrp"];
+
+/** Every paper this case gives: the letters first, then one PDF to print or hand to somebody. */
+export default function PapersPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ to?: string | string[] }> }) {
   const { id } = use(params);
-  const { t, T, bi, lang } = useI18n();
+  const to = TARGETS.find((x) => x === use(searchParams).to);
+  const { t, T, lang } = useI18n();
   const E = t.export;
   const router = useRouter();
-  const { data, setData, loading, error } = useCase(id);
-  const [redact, setRedact] = useState(true);
-  const [busy, setBusy] = useState<"approve" | "delete" | null>(null);
-  const [reporterOpen, setReporterOpen] = useState(false);
+  const { data, loading, error } = useCase(id);
+  const { busy, run } = useCaseAction(id);
+  const [redact, setRedact] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [making, setMaking] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
-  const [pdfBusy, setPdfBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (loading) return <CaseLoading />;
   if (error || !data) return <CaseMissing />;
 
-  async function toggleApprove(approved: boolean) {
-    setBusy("approve");
+  if (!data.analysis)
+    return (
+      <div className="mx-auto max-w-xl py-12 text-center">
+        <h1 className="text-3xl">{T("Your letters are not ready yet", "চিঠি এখনো তৈরি হয়নি")}</h1>
+        <p className="mt-3 text-lg text-muted-foreground">{T("First check what we understood. The letters are written from that.", "আগে দেখে নিন আমরা ঠিক বুঝেছি কি না। সেখান থেকেই চিঠি লেখা হয়।")}</p>
+        <Button size="lg" className="mt-6 h-12 px-6 text-base" nativeButton={false} render={<Link href={`/case/${id}/desk`} />}>{T("Check it", "দেখে নিন")}</Button>
+      </div>
+    );
+
+  const action = nextAction(data, data.roadmap).do;
+  const approved = !!data.approvedAt;
+
+  async function makePdf(reporter: ReporterDetails) {
+    setMaking(true);
     try {
-      const c = await patchCase(id, { approved });
-      setData(c);
+      if (!(await run("who", () => patchCase(id, { reporter })))) return;
+      const res = await fetch(exportUrl(id, "report", "pdf", { lang, redact, download: true }));
+      if (!res.ok) throw new Error("pdf-failed");
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ainpath-${data!.caseCode ?? id}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNaming(false);
     } catch {
-      toast.error(t.common.error);
+      toast.error(T("The PDF could not be made. Try once more.", "PDF তৈরি করা যায়নি। আরেকবার চেষ্টা করুন।"));
     } finally {
-      setBusy(null);
+      setMaking(false);
     }
   }
 
-  async function purge() {
+  async function remove() {
     setAskDelete(false);
-    setBusy("delete");
+    setDeleting(true);
     try {
       await deleteCase(id);
       setLastCase(null);
       toast.success(E.deleted);
       router.push("/");
     } catch {
-      toast.error(t.common.error);
-      setBusy(null);
+      toast.error(T("It could not be deleted. Check your internet and try again.", "মোছা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+      setDeleting(false);
     }
   }
 
-  async function generatePdf(details: ReporterDetails) {
-    setPdfBusy(true);
-    try {
-      const c = await patchCase(id, { reporter: details });
-      setData(c);
-      const href = exportUrl(id, "report", "pdf", { lang, redact, download: true });
-      const res = await fetch(href);
-      if (!res.ok) throw new Error("pdf-failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `ainpath-report-${id}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setReporterOpen(false);
-    } catch {
-      toast.error(t.common.error);
-    } finally {
-      setPdfBusy(false);
-    }
-  }
-
-  const approved = !!data.approvedAt;
-  const hasAnalysis = !!data.analysis;
-  const action = hasAnalysis ? nextAction(data, data.roadmap).do : null;
+  const summary = "flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 text-lg hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden";
+  const chevron = <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />;
 
   return (
-    <div>
-      <h1 className="text-2xl sm:text-3xl">{E.title}</h1>
-      <p className="mt-2 text-muted-foreground">{E.lead}</p>
+    <div className="mx-auto max-w-3xl">
+      <Link href={`/case/${id}/roadmap`} className="inline-flex min-h-11 items-center gap-2 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <ArrowLeft aria-hidden className="size-4" />{T("Back to what to do", "কী করবেন, সেখানে ফিরে যান")}
+      </Link>
+      <h1 className="mt-2 text-3xl sm:text-4xl">{T("Letters and papers", "চিঠি ও কাগজ")}</h1>
+      <p className="mt-3 text-lg text-muted-foreground">{T("Written from what you told us. Read it, change it, copy it. You send it yourself.", "আপনার দেওয়া তথ্য থেকে লেখা। পড়ুন, দরকার হলে বদলান, কপি করুন। পাঠাবেন আপনি নিজে।")}</p>
 
-      {!hasAnalysis && (
-        <p className="mt-6 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
-          {E.needAnalysis}
-        </p>
-      )}
+      <div className="mt-8"><LetterCard data={data} first={to ?? (action.kind === "copy" ? action.target : undefined)} /></div>
 
-      {hasAnalysis && <LetterCard data={data} first={action?.kind === "copy" ? action.target : undefined} />}
+      <section aria-labelledby="pdf" className="mt-14 border-t border-border pt-10">
+        <h2 id="pdf" className="text-2xl">{T("Everything in one PDF", "সব একসঙ্গে, এক PDF-এ")}</h2>
+        <p className="mt-2 leading-relaxed text-muted-foreground">{T("What happened, the dates, the letter and the list of proof. To print, or to attach to a complaint.", "কী হয়েছে, তারিখ, চিঠি আর প্রমাণের তালিকা। ছাপাতে পারেন, অভিযোগের সঙ্গেও দিতে পারেন।")}</p>
+        <div className="mt-5 grid gap-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <Checkbox checked={approved} disabled={!!busy} onCheckedChange={(v) => void run("approve", () => patchCase(id, { approved: v === true }))} />
+            <span>{T("I have read the letter and the details. They are right.", "চিঠি আর তথ্যগুলো পড়েছি। সব ঠিক আছে।")}</span>
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <Checkbox checked={redact} onCheckedChange={(v) => setRedact(v === true)} />
+            <span>{T("Hide phone and order numbers in it", "ফোন আর অর্ডার নম্বর ঢেকে দিন")}</span>
+          </label>
+        </div>
+        <Button size="lg" variant="outline" className="mt-4 h-12 px-6 text-base max-sm:w-full" disabled={!approved || making} onClick={() => setNaming(true)}>
+          <FileDown aria-hidden />{T("Make the PDF", "PDF তৈরি করুন")}
+        </Button>
+        {!approved && <p className="mt-2 text-sm text-muted-foreground">{T("Tick the first box to make it.", "প্রথম ঘরে টিক দিলে তৈরি করা যাবে।")}</p>}
+      </section>
 
-      <section className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
-        <h2 className="font-medium">{E.summary}</h2>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-sm text-muted-foreground">{t.story.channel}</dt>
-            <dd className="font-medium">{t.story[data.channel]}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">{t.roadmap.title}</dt>
-            <dd className="font-medium">{data.roadmap ? bi(data.roadmap.headline) : "—"}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-sm text-muted-foreground">{t.steps.story}</dt>
-            <dd className="mt-1 line-clamp-4 text-muted-foreground">{data.story || "—"}</dd>
-          </div>
-        </dl>
-        <ul className="mt-4 space-y-1 text-sm">
-          {data.facts
-            .filter((f) => f.value)
-            .map((f) => (
-              <li key={f.key} className="flex flex-wrap justify-between gap-2 border-t border-border/60 py-2">
-                <span className="text-muted-foreground">{t.confirm.ask[f.key]}</span>
-                <span className="flex items-center gap-2 font-medium">
-                  {factDisplay(f.key, f.value, lang)}
-                  <Stamp
-                    tone={
-                      f.status === "confirmed"
-                        ? "ok"
-                        : f.status === "disputed"
-                          ? "risk"
-                          : "muted"
-                    }
-                  >
-                    {t.status[f.status]}
-                  </Stamp>
-                </span>
+      <section aria-label={T("More", "আরও")} className="mt-12 divide-y divide-border border-y border-border">
+        <details className="group">
+          <summary className={summary}>{T("What the letters are based on", "কোন তথ্য থেকে লেখা")}{chevron}</summary>
+          <dl className="grid gap-x-10 gap-y-4 pt-1 pb-7 sm:grid-cols-2">
+            {data.facts.filter((f) => f.value && f.value !== "none").map((f) => (
+              <div key={f.key}>
+                <dt className="text-sm text-muted-foreground">{t.confirm.ask[f.key]}</dt>
+                <dd className="mt-0.5 break-words">{factDisplay(f.key, f.value, lang)}</dd>
+              </div>
+            ))}
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-muted-foreground">{T("Your files", "আপনার ফাইল")}</dt>
+              <dd className="mt-0.5 break-words">{data.evidence.map((e) => e.filename).join(", ") || T("None", "নেই")}</dd>
+            </div>
+            <div className="sm:col-span-2"><Link href={`/case/${id}/desk`} className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{T("Something is wrong. Correct it", "ভুল আছে, ঠিক করি")}</Link></div>
+          </dl>
+        </details>
+        <details className="group">
+          <summary className={summary}>{T("Other files, for a lawyer or for your computer", "অন্য ফাইল, আইনজীবী বা কম্পিউটারের জন্য")}{chevron}</summary>
+          <ul className="grid gap-4 pt-1 pb-7">
+            {([["buyer", E.buyer, E.buyerD], ["index", E.index, E.indexD], ["memo", E.memoDl, E.memoD]] as const).map(([type, title, desc]) => (
+              <li key={type} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                <span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{title}</span><span className="block text-sm text-muted-foreground">{desc}</span></span>
+                {approved ? (
+                  <span className="flex gap-1">
+                    <Button variant="ghost" className="h-11" nativeButton={false} render={<a href={exportUrl(id, type, "html", { lang, redact })} target="_blank" rel="noreferrer" />}>{T("Open", "খুলুন")}<ExternalLink aria-hidden /></Button>
+                    <Button variant="ghost" className="h-11" nativeButton={false} render={<a href={exportUrl(id, type, "md", { lang, redact, download: true })} />}>{T("Download", "নামান")}<FileDown aria-hidden /></Button>
+                  </span>
+                ) : <span className="text-sm text-muted-foreground">{T("Tick “I have read” above first", "আগে ওপরে “পড়েছি” ঘরে টিক দিন")}</span>}
               </li>
             ))}
-        </ul>
+          </ul>
+        </details>
       </section>
 
-      <section className="mt-6">
-        <h2 className="font-medium">{E.attachments}</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {data.evidence.map((ev) => (
-            <li key={ev.id} className="flex justify-between gap-2 rounded-lg border border-border px-3 py-2">
-              <span>
-                {ev.filename}{" "}
-                <span className="text-muted-foreground">({t.docs.kinds[ev.kind]})</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="mt-6 flex items-center gap-3">
-        <Checkbox
-          id="redact"
-          checked={redact}
-          onCheckedChange={(v) => setRedact(v === true)}
-        />
-        <Label htmlFor="redact" className="text-sm font-normal">
-          {E.redact}
-        </Label>
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        {!approved ? (
-          <Button size="lg" className="h-11 px-5" disabled={!!busy || !hasAnalysis || pdfBusy} onClick={() => void toggleApprove(true)}>
-            {busy === "approve" ? <BusyInline label={E.approving} /> : E.approve}
-          </Button>
-        ) : (
-          <>
-            <Stamp tone="ok">
-              {E.approvedAt} {formatDateDisplay(data.approvedAt!.slice(0, 10), lang)}
-            </Stamp>
-            <Button variant="outline" disabled={!!busy || pdfBusy} onClick={() => void toggleApprove(false)}>
-              {busy === "approve" ? <BusyInline label={t.common.saving} /> : E.unapprove}
-            </Button>
-          </>
-        )}
-      </div>
-
-      <p className="mt-2 text-sm text-muted-foreground">
-        {T("Approving sends nothing. It only unlocks copying and downloads for you.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু আপনার কপি ও ডাউনলোড চালু হয়।")}
-      </p>
-
-      <section className="mt-10">
-        <h2 className="font-medium">{E.downloads}</h2>
-        {!approved && <p className="mt-2 text-sm text-muted-foreground">{E.needApprove}</p>}
-
-        <div className="mt-4 rounded-xl border border-border bg-card p-4 sm:p-6">
-          <p className="font-medium">{E.pdfReport}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{E.pdfReportD}</p>
-          <div className="mt-4">
-            <Button
-              size="lg"
-              className="h-11 px-5"
-              disabled={!approved || pdfBusy || !!busy}
-              onClick={() => setReporterOpen(true)}
-            >
-              {pdfBusy ? <BusyInline label={E.reporterGenerating} /> : E.pdfReport}
-            </Button>
-          </div>
-        </div>
-
-        <p className="mt-8 text-sm font-medium text-muted-foreground">{E.moreFormats}</p>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          {(
-            [
-              ["buyer", E.buyer, E.buyerD],
-              ["index", E.index, E.indexD],
-              ["memo", E.memoDl, E.memoD],
-            ] as const
-          ).map(([type, title, desc]) => (
-            <div key={type} className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <p className="font-medium">{title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {approved ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      nativeButton={false}
-                      render={
-                        <a
-                          href={exportUrl(id, type, "html", { lang, redact })}
-                          target="_blank"
-                          rel="noreferrer"
-                        />
-                      }
-                    >
-                      {E.html}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      nativeButton={false}
-                      render={
-                        <a href={exportUrl(id, type, "md", { lang, redact, download: true })} />
-                      }
-                    >
-                      {E.md}
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button size="sm" variant="outline" disabled>
-                      {E.html}
-                    </Button>
-                    <Button size="sm" variant="ghost" disabled>
-                      {E.md}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-12 rounded-xl border border-dashed border-[color-mix(in_oklch,var(--risk)_35%,transparent)] p-5">
-        <h2 className="font-medium text-[var(--risk)]">{E.privacy}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{E.privacyBody}</p>
-        <Button
-          variant="destructive"
-          className="mt-4"
-          disabled={!!busy || pdfBusy}
-          onClick={() => setAskDelete(true)}
-        >
-          {busy === "delete" ? <BusyInline label={E.deleting} /> : E.del}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+        <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">{E.privacyBody}</p>
+        <Button variant="ghost" className="h-11 text-risk hover:text-risk" disabled={deleting} onClick={() => setAskDelete(true)}>
+          {deleting ? <BusyInline label={E.deleting} /> : <><Trash2 aria-hidden />{T("Delete this case", "এই কেস মুছে ফেলুন")}</>}
         </Button>
-      </section>
-
-      <StepNav caseId={id} back="roadmap" />
+      </div>
 
       <Dialog open={askDelete} onOpenChange={setAskDelete}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{E.del}?</DialogTitle>
-            <DialogDescription className="text-sm">{E.delConfirm}</DialogDescription>
+            <DialogDescription className="text-base">{E.delConfirm}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAskDelete(false)}>{T("Keep the case", "কেস রেখে দিন")}</Button>
-            <Button variant="destructive" onClick={() => void purge()}>{T("Delete it", "মুছে ফেলুন")}</Button>
+            <Button variant="outline" className="h-11" onClick={() => setAskDelete(false)}>{T("Keep the case", "কেস রেখে দিন")}</Button>
+            <Button variant="destructive" className="h-11" onClick={() => void remove()}>{T("Delete it", "মুছে ফেলুন")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ReporterDetailsModal
-        open={reporterOpen}
-        initial={data.reporter}
-        busy={pdfBusy}
-        onOpenChange={(open) => {
-          if (!pdfBusy) setReporterOpen(open);
-        }}
-        onSubmit={generatePdf}
-      />
-
-      <BusyOverlay
-        open={pdfBusy}
-        title={E.reporterGenerating}
-        detail={E.reporterGeneratingD}
-      />
-      <BusyOverlay
-        open={busy === "approve"}
-        title={E.approving}
-        detail={t.common.saving}
-      />
-      <BusyOverlay open={busy === "delete"} title={E.deleting} />
+      <ReporterDetailsModal open={naming} initial={data.reporter} busy={making} onOpenChange={(o) => { if (!making) setNaming(o); }} onSubmit={makePdf} />
+      <BusyOverlay open={making} title={E.reporterGenerating} detail={E.reporterGeneratingD} />
     </div>
   );
 }

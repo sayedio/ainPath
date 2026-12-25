@@ -61,7 +61,7 @@ export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: R
     else if (context === "substitution_approval")
       out.push(T("I replied after the seller offered a different item. This is what I was told at that time:", "বিক্রেতা অন্য পণ্যের প্রস্তাব দেওয়ার পর আমি উত্তর দিয়েছিলাম। তখন আমাকে যা জানানো হয়েছিল:"));
     else out.push(T("These are the relevant chat messages:", "সংশ্লিষ্ট চ্যাটের বার্তা:"));
-    out.push(chatExcerpt(c).split("\n").map((s) => "> " + s).join("\n"));
+    out.push(chatExcerpt(c, T("Me", "আমি"), T("Seller", "বিক্রেতা")).split("\n").map((s) => "> " + s).join("\n"));
   }
 
   out.push("## " + T("My request", "আমার অনুরোধ"));

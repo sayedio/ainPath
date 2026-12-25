@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { Pencil, Share2, UserRound } from "lucide-react";
 import { BusyInline } from "@/components/busy-overlay";
+import { CopyButton } from "@/components/copy-button";
+import { LetterBody } from "@/components/letter-body";
 import { ReporterDetailsModal } from "@/components/reporter-details-modal";
 import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const canShare = () => typeof navigator !== "undefined" && "share" in navigator;
 
-/** The letter the buyer will send: read it here, change it, then copy or share it after approving. */
+/** Every letter for this case: pick who it is for, read it, change it, copy it. */
 export function LetterCard({ data, first }: { data: CaseView; first?: LetterTarget }) {
   const { T, lang } = useI18n();
   const { busy, run } = useCaseAction(data.id);
@@ -29,98 +30,75 @@ export function LetterCard({ data, first }: { data: CaseView; first?: LetterTarg
   const key = `${target}_${letterLang}` as const;
   const text = data.drafts[key] ?? "";
   const edited = !!data.letters?.[key];
-  const approved = !!data.approvedAt;
-
-  const copy = () =>
-    navigator.clipboard.writeText(plainLetter(text)).then(
-      () => toast.success(T("Copied. Paste it where you complain.", "কপি হয়েছে। যেখানে অভিযোগ দেবেন সেখানে পেস্ট করুন।")),
-      () => toast.error(T("Copying was blocked. Select the text and copy it.", "কপি করা যায়নি। লেখা বেছে নিয়ে কপি করুন।"))
-    );
-
-  const pill = (on: boolean) =>
-    cn(
-      "min-h-11 rounded-lg border px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 sm:min-h-10",
-      on ? "border-primary bg-primary/8 font-medium" : "border-border bg-card hover:border-foreground/20"
-    );
+  const name = { platform: T("Daraz", "দারাজ"), seller: T("The seller", "বিক্রেতা"), dncrp: T("Consumer directorate", "ভোক্তা অধিদপ্তর") };
 
   return (
-    <section className="mt-8 rounded-xl border border-border bg-card">
-      <div className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif text-xl">{T("Your message and letters", "আপনার বার্তা ও চিঠি")}</h2>
-          {edited && <Stamp tone="review">{T("Changed by you", "আপনি বদলেছেন")}</Stamp>}
+    <section aria-label={T("Letters", "চিঠি")}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div role="group" aria-label={T("Who is it for?", "কার জন্য?")} className="flex flex-wrap gap-x-7 gap-y-1 max-sm:w-full">
+          {targets.map((x) => (
+            <button
+              key={x} type="button" aria-pressed={target === x} disabled={edit !== null} onClick={() => setTarget(x)}
+              className={cn("min-h-12 border-b-2 font-serif text-xl transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50", target === x ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}
+            >
+              {name[x]}
+            </button>
+          ))}
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {T("Written from the facts you confirmed. Read it and change anything you like.", "আপনার নিশ্চিত করা তথ্য দিয়ে লেখা। পড়ে দেখুন, যা খুশি বদলান।")}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {targets.length > 1 &&
-            targets.map((x) => (
-              <button key={x} type="button" aria-pressed={target === x} disabled={edit !== null} className={pill(target === x)} onClick={() => setTarget(x)}>
-                {x === "platform" ? T("For Daraz", "দারাজের জন্য") : x === "seller" ? T("For the seller", "বিক্রেতার জন্য") : T("For DNCRP", "ভোক্তা অধিদপ্তরের জন্য")}
-              </button>
-            ))}
-          <span className="h-0 basis-full" />
+        <div role="group" aria-label={T("Language of the letter", "চিঠির ভাষা")} className="flex rounded-lg border border-border p-0.5">
           {(["bn", "en"] as const).map((l) => (
-            <button key={l} type="button" aria-pressed={letterLang === l} disabled={edit !== null} className={pill(letterLang === l)} onClick={() => setLetterLang(l)}>
+            <button
+              key={l} type="button" aria-pressed={letterLang === l} disabled={edit !== null} onClick={() => setLetterLang(l)}
+              className={cn("min-h-10 rounded-md px-4 text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50", letterLang === l ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground")}
+            >
               {l === "bn" ? "বাংলা" : "English"}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="border-y border-border bg-background/60 px-4 py-6 sm:px-10">
-        {edit === null ? (
-          <article lang={letterLang} className="mx-auto grid max-h-[32rem] max-w-2xl gap-4 overflow-auto leading-relaxed" tabIndex={0} aria-label={T("Letter", "চিঠি")}>
-            <LetterBody text={text} />
-          </article>
-        ) : (
-          <Textarea lang={letterLang} aria-label={T("Change the letter", "চিঠি বদলান")} className="min-h-96 bg-card" maxLength={8000} value={edit} onChange={(e) => setEdit(e.target.value)} />
-        )}
-      </div>
+      {edit === null ? (
+        <article key={key} lang={letterLang} aria-label={T("Letter", "চিঠি")} className="mt-5 animate-in rounded-md bg-[#fbfaf6] px-6 py-8 text-[#1d2430] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.6)] duration-300 fade-in motion-reduce:animate-none sm:px-14 sm:py-14">
+          {edited && <Stamp tone="review" className="mb-5">{T("Changed by you", "আপনি বদলেছেন")}</Stamp>}
+          <div className="grid gap-4 leading-relaxed"><LetterBody text={text} /></div>
+        </article>
+      ) : (
+        <Textarea lang={letterLang} aria-label={T("Change the letter", "চিঠি বদলান")} className="mt-5 min-h-[28rem] bg-card p-5 text-base leading-relaxed" maxLength={8000} value={edit} onChange={(e) => setEdit(e.target.value)} />
+      )}
 
-      <div className="p-4 sm:p-6">
-        <div className="flex flex-wrap gap-2">
-          {edit === null ? (
-            <>
-              <Button variant="outline" disabled={!approved} onClick={() => void copy()}>
-                <Copy aria-hidden />{T("Copy the letter", "কপি করুন")}
+      <div className="contents sm:mt-5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+        {edit === null ? (
+          <>
+            <div className="sticky bottom-0 z-20 -mx-5 mt-5 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:m-0 sm:mr-2 sm:border-0 sm:p-0">
+              <CopyButton key={key} size="lg" className="h-12 px-6 text-base max-sm:w-full" text={plainLetter(text)} label={T("Copy this letter", "এই চিঠি কপি করুন")} />
+            </div>
+            <div className="flex flex-wrap gap-x-1 max-sm:-mx-2.5 max-sm:pt-2">
+            <Button variant="ghost" className="h-11" onClick={() => setEdit(text)}><Pencil aria-hidden />{T("Change it", "লেখা বদলান")}</Button>
+            {edited ? (
+              <Button variant="ghost" className="h-11" disabled={!!busy} onClick={() => void run("reset", () => patchCase(data.id, { letter: { target, lang: letterLang, text: null } }))}>
+                {T("Undo my changes", "আমার বদল বাদ দিন")}
               </Button>
-              {canShare() && (
-                <Button variant="outline" disabled={!approved} onClick={() => void navigator.share({ text: plainLetter(text) }).catch(() => {})}>
-                  <Share2 aria-hidden />{T("Share", "শেয়ার করুন")}
-                </Button>
-              )}
-              <Button variant="ghost" onClick={() => setEdit(text)}>{T("Change the text", "লেখা বদলান")}</Button>
-              {edited ? (
-                <Button variant="ghost" disabled={!!busy} onClick={() => void run("reset", () => patchCase(data.id, { letter: { target, lang: letterLang, text: null } }))}>
-                  {T("Undo my changes", "আমার বদল বাদ দিন")}
-                </Button>
-              ) : target !== "seller" && (
-                <Button variant="ghost" onClick={() => setDetails(true)}>
-                  {data.reporter ? T("Change my name and phone", "আমার নাম ও ফোন বদলান") : T("Add my name and phone", "আমার নাম ও ফোন বসান")}
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              <Button
-                disabled={!!busy || !edit.trim()}
-                onClick={async () => {
-                  if (edit === text || (await run("letter", () => patchCase(data.id, { letter: { target, lang: letterLang, text: edit } })))) setEdit(null);
-                }}
-              >
-                {busy === "letter" ? <BusyInline label={T("Saving…", "সংরক্ষণ হচ্ছে…")} /> : T("Save the letter", "চিঠি সংরক্ষণ করুন")}
-              </Button>
-              <Button variant="ghost" onClick={() => setEdit(null)}>{T("Cancel", "বাতিল")}</Button>
-            </>
-          )}
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {approved
-            ? T("Nothing has been sent. You send it yourself.", "এখনো কোথাও কিছু পাঠানো হয়নি। আপনি নিজে পাঠাবেন।")
-            : T("Approve below to copy, share or download it.", "কপি, শেয়ার বা ডাউনলোড করতে নিচে অনুমোদন দিন।")}
-        </p>
+            ) : target !== "seller" && (
+              <Button variant="ghost" className="h-11" onClick={() => setDetails(true)}><UserRound aria-hidden />{data.reporter ? T("Change my name", "নাম বদলান") : T("Put in my name", "আমার নাম বসান")}</Button>
+            )}
+            {canShare() && (
+              <Button variant="ghost" className="h-11" onClick={() => void navigator.share({ text: plainLetter(text) }).catch(() => {})}><Share2 aria-hidden />{T("Share", "শেয়ার")}</Button>
+            )}
+            </div>
+          </>
+        ) : (
+          <div className="sticky bottom-0 z-20 -mx-5 mt-5 flex flex-wrap gap-2 border-t border-border bg-background px-5 py-3 sm:static sm:m-0 sm:border-0 sm:p-0">
+            <Button
+              size="lg" className="h-12 px-6 text-base" disabled={!!busy || !edit.trim()}
+              onClick={async () => {
+                if (edit === text || (await run("letter", () => patchCase(data.id, { letter: { target, lang: letterLang, text: edit } })))) setEdit(null);
+              }}
+            >
+              {busy === "letter" ? <BusyInline label={T("Saving…", "সংরক্ষণ হচ্ছে…")} /> : T("Keep my changes", "বদল রেখে দিন")}
+            </Button>
+            <Button variant="ghost" className="h-12" onClick={() => setEdit(null)}>{T("Cancel", "বাতিল")}</Button>
+          </div>
+        )}
       </div>
 
       <ReporterDetailsModal
@@ -136,20 +114,4 @@ export function LetterCard({ data, first }: { data: CaseView; first?: LetterTarg
       />
     </section>
   );
-}
-
-function LetterBody({ text }: { text: string }) {
-  return text.split(/\n{2,}/).map((p, i) => {
-    const lines = p.split("\n");
-    if (p.startsWith("## ")) return <h3 key={i} className="mt-2 text-lg">{p.slice(3)}</h3>;
-    if (lines.every((l) => l.startsWith("> ")))
-      return (
-        <blockquote key={i} className="grid gap-1 border-l-2 border-primary pl-4 text-foreground/85">
-          {lines.map((l, j) => <p key={j} className="break-words">{l.slice(2)}</p>)}
-        </blockquote>
-      );
-    if (lines.every((l) => l.startsWith("- ")))
-      return <ul key={i} className="grid gap-1">{lines.map((l, j) => <li key={j} className="break-words">{l.slice(2)}</li>)}</ul>;
-    return <p key={i} className="break-words whitespace-pre-line">{p}</p>;
-  });
 }

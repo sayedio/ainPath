@@ -3,6 +3,7 @@
 // Needs a running app with GROQ_API_KEY and local storage:
 //   AINPATH_SAVED_AI=0 AINPATH_SQLITE_PATH=/tmp/eval.sqlite npx next dev -p 3458
 //   node scripts/eval.mjs http://localhost:3458 screens      (or "screens 1", "screens 2": one half at a time)
+//   node scripts/eval.mjs http://localhost:3458 vision 1  (only the AI side, after its instructions changed)
 //   node scripts/eval.mjs http://localhost:3458 texts
 // Writes eval/results.json. Small and synthetic: a sanity check, not proof of real-world accuracy.
 import fs from "node:fs";
@@ -85,7 +86,7 @@ async function texts(cloud) {
 
 const old = fs.existsSync("eval/results.json") ? read("eval/results.json") : {};
 const get = async (name, wanted, work) => {
-  if (part && part !== wanted) return old[name] ?? [];
+  if (part && part !== wanted && part !== name) return old[name] ?? [];
   const rows = await work();
   return half === 2 ? [...(old[name] ?? []), ...rows] : rows;
 };
