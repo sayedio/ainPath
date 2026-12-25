@@ -67,3 +67,26 @@ test("mobile viewport loads demo", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("heading")).toBeVisible();
 });
+
+test("both sides: the verdict and next step follow the seller's question", async ({ page }) => {
+  const c = await (await page.request.post("/api/cases", { data: { fixture: "daraz", lang: "en" } })).json();
+  await page.request.post(`/api/cases/${c.id}/analyze`);
+  await page.goto(`/case/${c.id}/compare`);
+  await expect(page.getByText("Does not match", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Try the other chat" }).click();
+  await expect(page.getByText("Matches", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("p.line-through")).toBeVisible();
+  await page.getByRole("button", { name: "Try the other chat" }).click();
+  await expect(page.getByText("Does not match", { exact: true })).toBeVisible({ timeout: 60_000 });
+});
+
+test("both sides: an own case without a chat asks for one and offers no sample swap", async ({ page }) => {
+  const c = await (await page.request.post("/api/cases", { data: { channel: "facebook", lang: "en" } })).json();
+  const consent = await page.request.post(`/api/cases/${c.id}/consent`, { data: { processingMode: "LOCAL_OFFLINE", retentionDays: 1, sensitiveDataAck: true } });
+  expect(consent.ok()).toBe(true);
+  await page.request.post(`/api/cases/${c.id}/analyze`);
+  await page.goto(`/case/${c.id}/compare`);
+  await expect(page.getByText("Not clear", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add the chat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try the other chat" })).toHaveCount(0);
+});

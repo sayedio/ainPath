@@ -57,7 +57,7 @@ export function DeadlineClockGrid({ clocks }: { clocks: DeadlineClock[] }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <h3 className="font-serif text-base leading-snug">{bi(c.name)}</h3>
-                <Stamp tone={tone(c.status)} className={cn("shrink-0", lang === "bn" && "font-sans text-xs tracking-normal")}>
+                <Stamp tone={tone(c.status)} className="shrink-0">
                   {R.clockStatus[c.status]}
                 </Stamp>
               </div>

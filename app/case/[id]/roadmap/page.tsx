@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useCase } from "@/hooks/use-case";
 import { useI18n } from "@/lib/i18n/context";
 import { analyzeCase, getCaseDiff, swapChat } from "@/lib/client";
+import { authorityTitle } from "@/lib/labels";
 import type { DiffResult } from "@/lib/engines/diff";
 import type { RouteStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -75,12 +76,6 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
   if (error || !data) return <CaseMissing />;
 
   const rm = data.roadmap;
-  // The mono face has no Bangla letters, so Bangla stamps use the text face.
-  const stampText = lang === "bn" ? "font-sans text-xs tracking-normal" : undefined;
-  const sourceName = (aid: string) => {
-    const a = data.authorities.find((x) => x.id === aid);
-    return a ? bi(a.title) : aid;
-  };
   const chat = data.facts.find((f) => f.key === "chat_context")?.value;
 
   async function doSwap() {
@@ -206,8 +201,8 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                   <p className="text-xs text-muted-foreground">{R.kind[step.kind]}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    <Stamp tone={labelTone(step.label)} className={stampText}>{R.stepLabel[step.label]}</Stamp>
-                    {pulsing && <Stamp tone="ok" className={stampText}>{R.changed}</Stamp>}
+                    <Stamp tone={labelTone(step.label)}>{R.stepLabel[step.label]}</Stamp>
+                    {pulsing && <Stamp tone="ok">{R.changed}</Stamp>}
                   </div>
                 </div>
                 <h3 className="mt-2 font-serif text-lg leading-snug text-balance sm:text-xl">{bi(step.title)}</h3>
@@ -252,7 +247,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
 
                 {step.authorityIds.length > 0 && (
                   <p className="mt-3 text-xs text-muted-foreground">
-                    {R.sources}: {step.authorityIds.map(sourceName).join(" · ")}
+                    {R.sources}: {step.authorityIds.map((a) => bi(authorityTitle(data.authorities, a))).join(" · ")}
                   </p>
                 )}
               </div>
