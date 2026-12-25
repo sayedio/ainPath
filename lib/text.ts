@@ -80,3 +80,6 @@ export function findDates(text: string): string[] {
     add(m.index, m[3], monthNumber(m[1]), m[2]);
   return [...new Set(found.sort((a, b) => a.at - b.at).map((f) => f.iso))];
 }
+
+/** Stands in for a line that could not be read from a file. */
+export const UNREADABLE_LINE = "[unreadable line — please correct]";

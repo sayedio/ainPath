@@ -1,5 +1,5 @@
 import type { EvidencePage } from "./types";
-import { normForMatch } from "./text";
+import { normForMatch, UNREADABLE_LINE } from "./text";
 
 export {
   findDates,
@@ -31,7 +31,7 @@ export async function extractPdf(
   }
 }
 
-export const UNREADABLE_LINE = "[unreadable line — please correct]";
+export { UNREADABLE_LINE };
 
 /**
  * Some PDF fonts lose their Unicode mapping for Bengali conjuncts and extraction yields NUL

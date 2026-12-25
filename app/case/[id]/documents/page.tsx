@@ -5,29 +5,16 @@ import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
 import { StepNav } from "@/components/case-shell";
 import { PrivacyConsentModal } from "@/components/privacy-consent-modal";
-import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useCase } from "@/hooks/use-case";
+import { useCase, useCaseAction } from "@/hooks/use-case";
 import { useI18n } from "@/lib/i18n/context";
-import { EvidenceViewer } from "@/components/evidence/evidence-viewer";
-import { UncertaintyBanner } from "@/components/common/uncertainty-banner";
-import { deleteDocument, fileUrl, patchDocument, recordConsent, uploadDocuments } from "@/lib/client";
+import { EvidenceCard } from "@/components/evidence-card";
+import { deleteDocument, patchDocument, recordConsent, uploadDocuments } from "@/lib/client";
 import { compressUploadList } from "@/lib/image-compress";
-import type { Evidence, EvidenceKind, ProcessingMode } from "@/lib/types";
+import type { ProcessingMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { FileUp, Trash2 } from "lucide-react";
-
-const KINDS: EvidenceKind[] = [
-  "terms",
-  "order",
-  "chat",
-  "receipt",
-  "rejection",
-  "delivery",
-  "other",
-];
+import { FileUp } from "lucide-react";
 
 export default function DocumentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -36,7 +23,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
   const { data, setData, loading, error } = useCase(id);
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; page: number; text: string } | null>(null);
+  const { busy: action, run } = useCaseAction(id);
   const [drag, setDrag] = useState(false);
 
   if (loading) return <CaseLoading />;
@@ -76,28 +63,6 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
-  }
-
-  async function changeKind(evId: string, kind: EvidenceKind) {
-    const c = await patchDocument(id, { evidenceId: evId, kind });
-    setData(c);
-  }
-
-  async function saveEdit() {
-    if (!editing) return;
-    const c = await patchDocument(id, {
-      evidenceId: editing.id,
-      page: editing.page,
-      text: editing.text,
-    });
-    setData(c);
-    setEditing(null);
-    toast.success(t.common.save);
-  }
-
-  async function remove(evId: string) {
-    const c = await deleteDocument(id, evId);
-    setData(c);
   }
 
   const hasTerms = data.evidence.some((e) => e.kind === "terms");
@@ -141,7 +106,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
           void onFiles(e.dataTransfer.files);
         }}
         className={cn(
-          "mt-8 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-4 py-12 text-center transition-colors",
+          "mt-8 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 sm:py-12 text-center transition-colors",
           drag ? "border-primary bg-primary/5" : "border-border bg-card/50"
         )}
       >
@@ -149,7 +114,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
         <p className="text-sm text-muted-foreground">{D.drop}</p>
         <Button
           type="button"
-          variant="outline"
+          variant={hasCaseEvidence ? "outline" : "default"}
           disabled={busy}
           onClick={() => inputRef.current?.click()}
         >
@@ -166,7 +131,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       </div>
 
       {!needsConsent && !hasCaseEvidence && (
-        <p className="mt-4 text-sm text-[var(--warn)]">{D.needEvidence}</p>
+        <p className="mt-4 text-sm text-[color-mix(in_oklch,var(--warn)_80%,var(--foreground))]">{D.needEvidence}</p>
       )}
       {!needsConsent && hasCaseEvidence && !hasTerms && (
         <p className="mt-4 text-sm text-muted-foreground">{D.needTerms}</p>
@@ -181,15 +146,10 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
               key={ev.id}
               ev={ev}
               caseId={id}
-              editing={editing}
-              setEditing={setEditing}
-              onKind={(k) => void changeKind(ev.id, k)}
-              onRemove={() => void remove(ev.id)}
-              onSaveEdit={() => void saveEdit()}
-              onCancelEdit={() => setEditing(null)}
-              kinds={KINDS}
-              labels={D.kinds}
-              copy={D}
+              busy={!!action}
+              onKind={(kind) => void run("kind", () => patchDocument(id, { evidenceId: ev.id, kind }))}
+              onRemove={() => void run("remove", () => deleteDocument(id, ev.id))}
+              onSaveText={(page, text) => run("text", () => patchDocument(id, { evidenceId: ev.id, page, text }))}
             />
           ))}
         </ul>
@@ -198,158 +158,5 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       <StepNav caseId={id} back="story" next="confirm" nextDisabled={!canContinue} />
       <BusyOverlay open={busy} title={D.uploading} detail={D.uploadingD} />
     </div>
-  );
-}
-
-function EvidenceCard({
-  ev,
-  caseId,
-  editing,
-  setEditing,
-  onKind,
-  onRemove,
-  onSaveEdit,
-  onCancelEdit,
-  kinds,
-  labels,
-  copy,
-}: {
-  ev: Evidence;
-  caseId: string;
-  editing: { id: string; page: number; text: string } | null;
-  setEditing: (v: { id: string; page: number; text: string } | null) => void;
-  onKind: (k: EvidenceKind) => void;
-  onRemove: () => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
-  kinds: EvidenceKind[];
-  labels: Record<EvidenceKind, string>;
-  copy: {
-    page: string;
-    confidence: string;
-    low: string;
-    edit: string;
-    saveEdit: string;
-    cancel: string;
-    remove: string;
-    inj: string;
-    view: string;
-    corrected: string;
-    textExt: string;
-    ocr: string;
-    pagesN: string;
-    hash: string;
-  };
-}) {
-  const { fmt } = useI18n();
-  const avg =
-    ev.pages.length > 0
-      ? ev.pages.reduce((s, p) => s + p.confidence, 0) / ev.pages.length
-      : 0;
-
-  return (
-    <li className="rounded-xl border border-border bg-card p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{ev.filename}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {fmt(copy.pagesN, { n: ev.pages.length })} · {(ev.bytes / 1024).toFixed(0)} KB ·{" "}
-            {ev.extraction === "ocr" || ev.extraction === "vision" ? copy.ocr : copy.textExt}
-            {ev.corrected ? ` · ${copy.corrected}` : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            className="h-8 w-40 rounded-lg border border-input bg-transparent px-2 text-sm"
-            value={ev.kind}
-            onChange={(e) => onKind(e.target.value as EvidenceKind)}
-            aria-label={labels[ev.kind]}
-          >
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {labels[k]}
-              </option>
-            ))}
-          </select>
-          <Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={copy.remove}>
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      {ev.injectionFlag && (
-        <div className="mt-3">
-          <UncertaintyBanner kind="ocr_injection" />
-          <p className="mt-2 text-sm text-[var(--risk)]">{copy.inj}</p>
-        </div>
-      )}
-
-      <div className="mt-3">
-        <EvidenceViewer evidence={ev} fileUrl={fileUrl(caseId, ev.id)} />
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{copy.confidence}</span>
-        <Stamp tone={avg < 0.7 ? "warn" : "ok"}>{Math.round(avg * 100)}%</Stamp>
-        <a
-          href={fileUrl(caseId, ev.id)}
-          target="_blank"
-          rel="noreferrer"
-          className="ml-auto text-primary hover:underline"
-        >
-          {copy.view}
-        </a>
-      </div>
-      {avg < 0.7 && <p className="mt-2 text-sm text-[var(--warn)]">{copy.low}</p>}
-
-      <div className="mt-4 space-y-3">
-        {ev.pages.map((p) => {
-          const isEdit = editing?.id === ev.id && editing.page === p.page;
-          return (
-            <div key={p.page} className="rounded-lg border border-border/70 bg-background/60 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="font-mono text-sm text-muted-foreground">
-                  {fmt(copy.page, { n: p.page })}
-                </p>
-                {!isEdit && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setEditing({ id: ev.id, page: p.page, text: p.text })}
-                  >
-                    {copy.edit}
-                  </Button>
-                )}
-              </div>
-              {isEdit ? (
-                <div className="space-y-2">
-                  <Textarea
-                    value={editing.text}
-                    onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-                    className="min-h-28 font-mono text-sm"
-                  />
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={onSaveEdit}>
-                      {copy.saveEdit}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={onCancelEdit}>
-                      {copy.cancel}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-sm text-foreground/85">
-                  {p.text || "—"}
-                </pre>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-3 truncate font-mono text-[0.8125rem] text-muted-foreground">
-        {copy.hash}: {ev.sha256.slice(0, 16)}…
-      </p>
-    </li>
   );
 }
