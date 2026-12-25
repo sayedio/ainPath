@@ -1,4 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+/** Confirms each fact as a buyer would, and checks that it was saved before the next one. */
+async function confirmFacts(page: Page) {
+  const rows = page.locator("main li").filter({ has: page.getByRole("button", { name: "Confirm", exact: true }) });
+  await expect(rows.first()).toBeVisible();
+  for (let i = 0; i < (await rows.count()); i++) {
+    if (!(await rows.nth(i).getByRole("textbox").inputValue())) continue;
+    await rows.nth(i).getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(rows.nth(i).getByText("Confirmed", { exact: true })).toBeVisible();
+  }
+}
 
 test("demo fixture reaches roadmap with dual clocks", async ({ page }) => {
   test.setTimeout(180_000);
@@ -15,11 +26,7 @@ test("demo fixture reaches roadmap with dual clocks", async ({ page }) => {
   await page.getByRole("link", { name: /Confirm|নিশ্চিত/i }).first().click();
   await page.waitForURL(/\/confirm/);
 
-  const confirmBtns = page.getByRole("button", { name: /Confirm|নিশ্চিত$/i });
-  const n = await confirmBtns.count();
-  for (let i = 0; i < Math.min(n, 8); i++) {
-    await confirmBtns.nth(i).click().catch(() => {});
-  }
+  await confirmFacts(page);
 
   await page.getByRole("button", { name: /Run the analysis|বিশ্লেষণ/i }).click();
   await page.waitForURL(/\/compare/, { timeout: 90_000 });
@@ -28,7 +35,7 @@ test("demo fixture reaches roadmap with dual clocks", async ({ page }) => {
   await page.waitForURL(/\/roadmap/);
   await expect(page.locator("ol li").first()).toBeVisible({ timeout: 15_000 });
   // Dual-clock strip (plan differentiator)
-  await expect(page.getByText(/CRPA_S60_30D|DARAZ_RETURN_14D/i).first()).toBeVisible({
+  await expect(page.getByText(/days? left|দিন বাকি/i).first()).toBeVisible({
     timeout: 10_000,
   });
 });
@@ -45,11 +52,7 @@ test("facebook sample shows missing-proof attention", async ({ page }) => {
   await page.getByRole("link", { name: /Confirm|নিশ্চিত/i }).first().click();
   await page.waitForURL(/\/confirm/);
 
-  const confirmBtns = page.getByRole("button", { name: /Confirm|নিশ্চিত$/i });
-  const n = await confirmBtns.count();
-  for (let i = 0; i < Math.min(n, 8); i++) {
-    await confirmBtns.nth(i).click().catch(() => {});
-  }
+  await confirmFacts(page);
 
   await page.getByRole("button", { name: /Run the analysis|বিশ্লেষণ/i }).click();
   await page.waitForURL(/\/compare/, { timeout: 90_000 });

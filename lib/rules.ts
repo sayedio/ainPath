@@ -9,7 +9,7 @@ import type {
   RouteStep,
 } from "./types";
 import { readChat, type ChatReading } from "./chat";
-import { toBnDigits } from "./bn-format";
+import { enDays, toBnDigits } from "./bn-format";
 import { isCalendarDate, normForMatch } from "./text";
 import { addDaysIso, buildDeadlineClocks, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
@@ -113,8 +113,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
     const winNote: Bi | undefined =
       dd?.status === "confirmed" && left !== null
         ? left >= 0
-          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${left} day(s) left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${toBnDigits(left)} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
-          : { en: `The published 14-day window ended about ${-left} day(s) ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${toBnDigits(-left)} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
+          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${enDays(left)} left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${toBnDigits(left)} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
+          : { en: `The published 14-day window ended about ${enDays(-left)} ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${toBnDigits(-left)} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
         : { en: "Many marketplaces publish a 14-day window from delivery; confirm your delivery date to see where you stand.", bn: "অনেক মার্কেটপ্লেস ডেলিভারি থেকে ১৪ দিনের সময়সীমা প্রকাশ করে; আপনি কোথায় আছেন দেখতে ডেলিভারির তারিখ নিশ্চিত করুন।" };
 
     if (prior === "none" || prior === "") {

@@ -139,7 +139,7 @@ export function StepNav({
   return (
     <div className="mt-10 flex items-center justify-between gap-3 border-t border-border/70 pt-6">
       {back ? (
-        <Button variant="ghost" render={<Link href={`/case/${caseId}/${back}`} />}>
+        <Button variant="ghost" size="lg" className="h-11 px-4" render={<Link href={`/case/${caseId}/${back}`} />}>
           {t.steps.back}
         </Button>
       ) : (
@@ -147,6 +147,8 @@ export function StepNav({
       )}
       {next || onNext ? (
         <Button
+          size="lg"
+          className="h-11 px-5"
           disabled={nextDisabled}
           onClick={async () => {
             if (onNext) await onNext();

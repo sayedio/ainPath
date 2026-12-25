@@ -75,6 +75,12 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
   if (error || !data) return <CaseMissing />;
 
   const rm = data.roadmap;
+  // The mono face has no Bangla letters, so Bangla stamps use the text face.
+  const stampText = lang === "bn" ? "font-sans text-xs tracking-normal" : undefined;
+  const sourceName = (aid: string) => {
+    const a = data.authorities.find((x) => x.id === aid);
+    return a ? bi(a.title) : aid;
+  };
   const chat = data.facts.find((f) => f.key === "chat_context")?.value;
 
   async function doSwap() {
@@ -142,8 +148,8 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
         </div>
       ) : null}
 
-      {/* What-if chat */}
-      <div className="mt-6 rounded-xl border border-dashed border-border bg-paper/40 p-4">
+      {/* What-if chat: swaps in a fictional chat, so it is only for the samples */}
+      {data.fixture && <div className="mt-6 rounded-xl border border-dashed border-border bg-paper/40 p-4">
         <p className="text-sm font-medium">{R.whatIf}</p>
         <p className="mt-1 text-xs text-muted-foreground">{R.whatIfLead}</p>
         <p className="mt-2 text-sm">
@@ -156,13 +162,13 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                 : chat || "—"}
           </span>
         </p>
-        <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={() => void doSwap()}>
+        <Button size="lg" variant="outline" className="mt-3 h-11 px-4" disabled={busy} onClick={() => void doSwap()}>
           {busy ? <BusyInline label={t.common.swapping} /> : t.compare.swap}
         </Button>
-      </div>
+      </div>}
 
       {/* Metro line — dedicated rail column so nodes never overlap cards */}
-      <ol className="relative mt-10">
+      <ol className="relative mt-8 sm:mt-10">
         {rm.steps.map((step, i) => {
           const pulsing = pulseIds.has(step.id);
           const last = i === rm.steps.length - 1;
@@ -172,15 +178,16 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
               layout
               animate={pulsing ? { scale: [1, 1.015, 1] } : { scale: 1 }}
               transition={{ duration: 0.55 }}
-              className={cn("grid grid-cols-[1.25rem_1fr] gap-x-4", !last && "pb-8")}
+              className={cn("grid grid-cols-[1rem_1fr] gap-x-3 sm:grid-cols-[1.25rem_1fr] sm:gap-x-4", !last && "pb-8")}
             >
               <div className="relative flex justify-center" aria-hidden>
                 {!last && (
-                  <span className="absolute top-4 bottom-[-2rem] w-0.5 metro-line" />
+                  <span className="absolute top-6 bottom-[-3rem] w-0.5 metro-line" />
                 )}
                 <span
                   className={cn(
-                    "relative z-10 mt-2 size-3.5 shrink-0 rounded-full border-2 bg-background",
+                    "relative z-10 mt-5 size-3.5 shrink-0 rounded-full border-2",
+                    i > 0 ? "bg-background" : step.label === "source_confirmed" ? "bg-[var(--ok)]" : step.label === "depends_on_disputed" ? "bg-[var(--warn)]" : "bg-[var(--review)]",
                     step.label === "source_confirmed"
                       ? "border-[var(--ok)]"
                       : step.label === "depends_on_disputed"
@@ -196,16 +203,14 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                   pulsing && "ring-2 ring-primary/30"
                 )}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-muted-foreground">{R.kind[step.kind]}</p>
-                    <h3 className="mt-0.5 font-serif text-lg leading-snug">{bi(step.title)}</h3>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  <p className="text-xs text-muted-foreground">{R.kind[step.kind]}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    <Stamp tone={labelTone(step.label)}>{R.stepLabel[step.label]}</Stamp>
-                    {pulsing && <Stamp tone="ok">{R.changed}</Stamp>}
+                    <Stamp tone={labelTone(step.label)} className={stampText}>{R.stepLabel[step.label]}</Stamp>
+                    {pulsing && <Stamp tone="ok" className={stampText}>{R.changed}</Stamp>}
                   </div>
                 </div>
+                <h3 className="mt-2 font-serif text-lg leading-snug text-balance sm:text-xl">{bi(step.title)}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{bi(step.detail)}</p>
 
                 {step.where && (
@@ -216,7 +221,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                         href={step.where.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-0.5 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         {bi(step.where.label)}
                         <ExternalLink className="size-3.5" />
@@ -230,7 +235,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                 {step.attach.length > 0 && (
                   <div className="mt-3">
                     <p className="text-xs text-muted-foreground">{R.attach}</p>
-                    <ul className="mt-1 list-disc pl-4 text-sm">
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-sm marker:text-primary">
                       {step.attach.map((a, j) => (
                         <li key={j}>{bi(a)}</li>
                       ))}
@@ -239,15 +244,15 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                 )}
 
                 {step.caveat && (
-                  <p className="mt-3 rounded-md bg-[color-mix(in_oklch,var(--warn)_10%,transparent)] px-3 py-2 text-xs text-foreground/80">
+                  <p className="mt-3 rounded-md bg-[color-mix(in_oklch,var(--warn)_10%,transparent)] px-3 py-2 text-sm text-foreground/85">
                     <span className="font-medium">{R.caveat}: </span>
                     {bi(step.caveat)}
                   </p>
                 )}
 
                 {step.authorityIds.length > 0 && (
-                  <p className="mt-2 font-mono text-[0.65rem] text-muted-foreground">
-                    {R.sources}: {step.authorityIds.join(", ")}
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {R.sources}: {step.authorityIds.map(sourceName).join(" · ")}
                   </p>
                 )}
               </div>
@@ -255,12 +260,6 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
           );
         })}
       </ol>
-
-      <div className="mt-8">
-        <Button render={<Link href={`/case/${id}/export`} />} size="lg" className="h-11 px-5">
-          {R.toExport}
-        </Button>
-      </div>
 
       <StepNav caseId={id} back="compare" next="export" nextLabel={R.toExport} />
       <BusyOverlay open={busy} title={t.common.swapping} detail={t.common.swappingD} />

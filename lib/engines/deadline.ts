@@ -13,7 +13,7 @@ import type {
   Roadmap,
 } from "../types";
 
-import { formatDateDisplay, toBnDigits } from "../bn-format";
+import { enDays, formatDateDisplay, toBnDigits } from "../bn-format";
 import { isCalendarDate } from "../text";
 
 const bdDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -72,10 +72,10 @@ function computed(
   const remaining: Bi =
     left < 0
       ? {
-          en: `Window ended ${-left} day(s) ago.`,
+          en: `Window ended ${enDays(-left)} ago.`,
           bn: `সময়সীমা ${toBnDigits(-left)} দিন আগে শেষ হয়েছে।`,
         }
-      : { en: `${left} day(s) remaining.`, bn: `${toBnDigits(left)} দিন বাকি।` };
+      : { en: `${enDays(left)} remaining.`, bn: `${toBnDigits(left)} দিন বাকি।` };
   return {
     clockId,
     name,
@@ -86,7 +86,7 @@ function computed(
     daysRemaining: left,
     status,
     note: {
-      en: `${name.en}: ${windowDays} calendar days from ${trigger.value}. ${remaining.en}${extraNote ? " " + extraNote.en : ""}`,
+      en: `${name.en}: ${windowDays} calendar days from ${formatDateDisplay(trigger.value, "en")}. ${remaining.en}${extraNote ? " " + extraNote.en : ""}`,
       bn: `${name.bn}: ${formatDateDisplay(trigger.value, "bn")} থেকে ${toBnDigits(windowDays)} দিন। ${remaining.bn}${extraNote ? " " + extraNote.bn : ""}`,
     },
   };
