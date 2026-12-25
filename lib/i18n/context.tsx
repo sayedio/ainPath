@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Lang } from "@/lib/types";
+import { toBnDigits } from "@/lib/bn-format";
 import { DICTS, type Dict } from "./dict";
 
 export const LANG_STORAGE_KEY = "ainpath.lang";
@@ -88,7 +89,7 @@ export function I18nProvider({
       T: (en, bn) => (lang === "bn" ? bn : en),
       fmt: (template, vars) =>
         Object.entries(vars).reduce(
-          (s, [k, v]) => s.replaceAll(`{${k}}`, String(v)),
+          (s, [k, v]) => s.replaceAll(`{${k}}`, lang === "bn" && typeof v === "number" ? toBnDigits(v) : String(v)),
           template
         ),
     };

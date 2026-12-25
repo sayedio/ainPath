@@ -12,7 +12,7 @@ export function AiNote({ data, className }: { data: CaseView; className?: string
   const live = runs.some((r) => !r.savedAt && r.model.includes("/"));
   const day = saved ? formatDateDisplay(saved.slice(0, 10), lang) : "";
   return (
-    <p className={className ?? "text-xs text-muted-foreground"}>
+    <p className={className ?? "text-sm text-muted-foreground"}>
       {saved
         ? T(`The AI answers for this sample were recorded on ${day}. The reply check, steps and dates are worked out now by fixed rules.`, `এই নমুনার AI উত্তর ${day} তারিখে সেভ করা। উত্তর মেলানো, ধাপ ও তারিখের হিসাব এখনই করা, নির্দিষ্ট নিয়মে।`)
         : live

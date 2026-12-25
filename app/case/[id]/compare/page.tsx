@@ -106,7 +106,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
             </p>
             <p className="mt-2 font-serif text-xl leading-snug text-balance">{bi(p.claim)}</p>
             <div className="mt-5">
-              <p className="text-xs text-muted-foreground">{C.support}</p>
+              <p className="text-sm text-muted-foreground">{C.support}</p>
               {p.support.length > 0 ? (
                 <ul className="mt-2 list-disc space-y-2 pl-4 text-sm leading-relaxed marker:text-primary">
                   {p.support.map((s, i) => (
@@ -118,7 +118,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
               )}
             </div>
             <div className="mt-5">
-              <p className="text-xs text-muted-foreground">{C.missing}</p>
+              <p className="text-sm text-muted-foreground">{C.missing}</p>
               <ul className="mt-2 list-disc space-y-2 pl-4 text-sm leading-relaxed text-muted-foreground">
                 {p.missing.map((s, i) => (
                   <li key={i}>{bi(s)}</li>
@@ -126,7 +126,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
               </ul>
             </div>
             {p.authorityIds.length > 0 && (
-              <p className="mt-5 text-xs text-muted-foreground">
+              <p className="mt-5 text-sm text-muted-foreground">
                 {C.authority}: {p.authorityIds.map((a) => bi(authorityTitle(data.authorities, a))).join(" · ")}
               </p>
             )}
@@ -157,13 +157,13 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
 
         <div className="grid gap-5 border-t border-border bg-paper/50 p-5 sm:grid-cols-2 sm:gap-6 sm:p-6" aria-live="polite">
           <div>
-            <p className="text-xs text-muted-foreground">{T("Seller's claim: the buyer accepted a different item", "বিক্রেতার দাবি: ক্রেতা অন্য পণ্যে রাজি হয়েছেন")}</p>
+            <p className="text-sm text-muted-foreground">{T("Seller's claim: the buyer accepted a different item", "বিক্রেতার দাবি: ক্রেতা অন্য পণ্যে রাজি হয়েছেন")}</p>
             <Stamp tone={verdict.tone} className="mt-2 text-sm [&:lang(bn)]:text-base">{verdict.word}</Stamp>
             <p className="mt-2 text-sm leading-relaxed">{verdict.why}</p>
           </div>
           {step && (
             <div>
-              <p className="text-xs text-muted-foreground">{T("So the next step is", "তাই পরের ধাপ")}</p>
+              <p className="text-sm text-muted-foreground">{T("So the next step is", "তাই পরের ধাপ")}</p>
               {before && before.title.en !== step.title.en && (
                 <p className="mt-2 text-sm text-muted-foreground line-through">
                   <span className="sr-only">{T("Before: ", "আগে: ")}</span>
@@ -203,7 +203,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
         </p>
         <ul className="mt-4 space-y-3">
           {analysis.findings.map((f) => (
-            <li key={f.id} className="rounded-xl border border-border bg-card p-4">
+            <li key={f.id} className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="font-medium">{bi(f.title)}</p>
                 <Stamp
@@ -219,7 +219,7 @@ export default function ComparePage({ params }: { params: Promise<{ id: string }
                 </Stamp>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{bi(f.risk)}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 {T("Page", "পৃষ্ঠা")} {num(f.anchor.page)} · {f.authorityIds.map((a) => bi(authorityTitle(data.authorities, a))).join(" · ")}
               </p>
             </li>

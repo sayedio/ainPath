@@ -25,7 +25,7 @@ export function ChatThread({ reading }: { reading: ChatReading }) {
           const between = ask !== undefined && reply !== undefined && i >= ask && i < reply;
           return (
             <li key={`${i}-${turn.text}`} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
-              <span className={cn("mb-1 text-xs text-muted-foreground", i === reply && ask !== undefined && "mr-8")}>
+              <span className={cn("mb-1 text-sm text-muted-foreground", i === reply && ask !== undefined && "mr-8")}>
                 {mine ? T("You", "আপনি") : turn.who === "Seller" ? T("Seller", "বিক্রেতা") : turn.who}
                 {turn.time ? ` · ${turn.time}` : ""}
               </span>

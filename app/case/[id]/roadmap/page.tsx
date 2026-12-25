@@ -135,7 +135,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
       ) : data.analysis?.baseRunId && data.analysis?.runId ? (
         <div className="mt-4 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-3 text-sm">
           <p className="font-medium">{R.diffBanner}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {R.diffRuns
               .replace("{base}", data.analysis.baseRunId)
               .replace("{target}", data.analysis.runId)}
@@ -146,7 +146,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
       {/* What-if chat: swaps in a fictional chat, so it is only for the samples */}
       {data.fixture && <div className="mt-6 rounded-xl border border-dashed border-border bg-paper/40 p-4">
         <p className="text-sm font-medium">{R.whatIf}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{R.whatIfLead}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{R.whatIfLead}</p>
         <p className="mt-2 text-sm">
           {t.compare.current}:{" "}
           <span className="font-medium">
@@ -194,12 +194,12 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
 
               <div
                 className={cn(
-                  "min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5",
+                  "min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6",
                   pulsing && "ring-2 ring-primary/30"
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                  <p className="text-xs text-muted-foreground">{R.kind[step.kind]}</p>
+                  <p className="text-sm text-muted-foreground">{R.kind[step.kind]}</p>
                   <div className="flex flex-wrap gap-1.5">
                     <Stamp tone={labelTone(step.label)}>{R.stepLabel[step.label]}</Stamp>
                     {pulsing && <Stamp tone="ok">{R.changed}</Stamp>}
@@ -210,7 +210,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
 
                 {step.where && (
                   <div className="mt-3">
-                    <p className="text-xs text-muted-foreground">{R.where}</p>
+                    <p className="text-sm text-muted-foreground">{R.where}</p>
                     {step.where.url ? (
                       <a
                         href={step.where.url}
@@ -229,7 +229,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
 
                 {step.attach.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-xs text-muted-foreground">{R.attach}</p>
+                    <p className="text-sm text-muted-foreground">{R.attach}</p>
                     <ul className="mt-1 list-disc space-y-1 pl-4 text-sm marker:text-primary">
                       {step.attach.map((a, j) => (
                         <li key={j}>{bi(a)}</li>
@@ -246,7 +246,7 @@ export default function RoadmapPage({ params }: { params: Promise<{ id: string }
                 )}
 
                 {step.authorityIds.length > 0 && (
-                  <p className="mt-3 text-xs text-muted-foreground">
+                  <p className="mt-3 text-sm text-muted-foreground">
                     {R.sources}: {step.authorityIds.map((a) => bi(authorityTitle(data.authorities, a))).join(" · ")}
                   </p>
                 )}

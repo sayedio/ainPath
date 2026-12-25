@@ -48,7 +48,7 @@ export function DeadlineClockGrid({ clocks }: { clocks: DeadlineClock[] }) {
             <div
               key={c.clockId}
               className={cn(
-                "rounded-xl border border-border bg-card p-4 sm:p-5",
+                "rounded-xl border border-border bg-card p-4 sm:p-6",
                 !running && "sm:last:odd:col-span-2",
                 c.status === "NOT_APPLICABLE" && "border-dashed bg-transparent",
                 c.status === "REFUSED_UNCONFIRMED_TRIGGER" &&

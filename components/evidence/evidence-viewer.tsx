@@ -112,7 +112,7 @@ export function EvidenceViewer({
           )}
         </div>
       ) : (
-        <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
+        <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap text-sm text-muted-foreground">
           {pageMeta?.text?.slice(0, 2000) || "—"}
         </pre>
       )}
@@ -120,7 +120,7 @@ export function EvidenceViewer({
       {pageMeta && pageMeta.confidence < 0.75 && (
         <p
           className={cn(
-            "mt-2 text-xs",
+            "mt-2 text-sm",
             pageMeta.confidence < 0.5 ? "text-[var(--risk)]" : "text-[var(--warn)]"
           )}
         >

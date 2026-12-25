@@ -111,7 +111,7 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
           className="min-h-40 text-base"
           maxLength={4000}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>{fmt(S.chars, { n: text.length })}</span>
           <span>{data.llm.mode === "live"
             ? S.llmOn

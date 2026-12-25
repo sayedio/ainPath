@@ -23,9 +23,9 @@ export function Stamp({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-sm border px-1.5 py-0.5 font-mono text-[0.65rem] font-medium tracking-wide uppercase",
+        "inline-flex items-center rounded-sm border px-1.5 py-0.5 font-mono text-xs font-medium tracking-wide uppercase",
         // The mono face has no Bangla letters, so Bangla stamps use the text face.
-        "rotate-[-1deg] [&:lang(bn)]:font-sans [&:lang(bn)]:text-xs [&:lang(bn)]:tracking-normal",
+        "rotate-[-1deg] [&:lang(bn)]:font-sans [&:lang(bn)]:text-[0.8125rem] [&:lang(bn)]:tracking-normal",
         toneClass[tone],
         className
       )}

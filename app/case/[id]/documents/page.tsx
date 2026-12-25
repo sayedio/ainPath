@@ -121,7 +121,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       />
       <h1 className="text-2xl sm:text-3xl">{D.title}</h1>
       <p className="mt-2 text-muted-foreground">{D.lead}</p>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2 text-sm text-muted-foreground">
         {fmt(D.limits, {
           files: data.limits.maxFiles,
           mb: data.limits.maxMb,
@@ -248,11 +248,11 @@ function EvidenceCard({
       : 0;
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li className="rounded-xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-medium">{ev.filename}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {fmt(copy.pagesN, { n: ev.pages.length })} · {(ev.bytes / 1024).toFixed(0)} KB ·{" "}
             {ev.extraction === "ocr" || ev.extraction === "vision" ? copy.ocr : copy.textExt}
             {ev.corrected ? ` · ${copy.corrected}` : ""}
@@ -280,7 +280,7 @@ function EvidenceCard({
       {ev.injectionFlag && (
         <div className="mt-3">
           <UncertaintyBanner kind="ocr_injection" />
-          <p className="mt-2 text-xs text-[var(--risk)]">{copy.inj}</p>
+          <p className="mt-2 text-sm text-[var(--risk)]">{copy.inj}</p>
         </div>
       )}
 
@@ -288,7 +288,7 @@ function EvidenceCard({
         <EvidenceViewer evidence={ev} fileUrl={fileUrl(caseId, ev.id)} />
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{copy.confidence}</span>
         <Stamp tone={avg < 0.7 ? "warn" : "ok"}>{Math.round(avg * 100)}%</Stamp>
         <a
@@ -300,7 +300,7 @@ function EvidenceCard({
           {copy.view}
         </a>
       </div>
-      {avg < 0.7 && <p className="mt-2 text-xs text-[var(--warn)]">{copy.low}</p>}
+      {avg < 0.7 && <p className="mt-2 text-sm text-[var(--warn)]">{copy.low}</p>}
 
       <div className="mt-4 space-y-3">
         {ev.pages.map((p) => {
@@ -308,7 +308,7 @@ function EvidenceCard({
           return (
             <div key={p.page} className="rounded-lg border border-border/70 bg-background/60 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="font-mono text-xs text-muted-foreground">
+                <p className="font-mono text-sm text-muted-foreground">
                   {fmt(copy.page, { n: p.page })}
                 </p>
                 {!isEdit && (
@@ -327,7 +327,7 @@ function EvidenceCard({
                   <Textarea
                     value={editing.text}
                     onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-                    className="min-h-28 font-mono text-xs"
+                    className="min-h-28 font-mono text-sm"
                   />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={onSaveEdit}>
@@ -339,7 +339,7 @@ function EvidenceCard({
                   </div>
                 </div>
               ) : (
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs text-foreground/85">
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-sm text-foreground/85">
                   {p.text || "—"}
                 </pre>
               )}
@@ -347,7 +347,7 @@ function EvidenceCard({
           );
         })}
       </div>
-      <p className="mt-3 truncate font-mono text-[0.65rem] text-muted-foreground">
+      <p className="mt-3 truncate font-mono text-[0.8125rem] text-muted-foreground">
         {copy.hash}: {ev.sha256.slice(0, 16)}…
       </p>
     </li>

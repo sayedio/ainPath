@@ -89,7 +89,6 @@ function ReporterDetailsForm({
               autoComplete="name"
               required
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -102,7 +101,6 @@ function ReporterDetailsForm({
               autoComplete="tel"
               required
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -114,7 +112,6 @@ function ReporterDetailsForm({
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -125,7 +122,6 @@ function ReporterDetailsForm({
               onChange={(e) => setAddress(e.target.value)}
               autoComplete="street-address"
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -135,7 +131,6 @@ function ReporterDetailsForm({
               value={orderRef}
               onChange={(e) => setOrderRef(e.target.value)}
               disabled={busy}
-              className="h-10"
             />
           </div>
 

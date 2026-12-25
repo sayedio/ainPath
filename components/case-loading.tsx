@@ -14,7 +14,7 @@ export function CaseLoading() {
         <BusySpinner />
         <div>
           <p className="text-sm font-medium text-foreground">{t.common.loadingCase}</p>
-          <p className="text-xs text-muted-foreground">{t.common.loadingCaseD}</p>
+          <p className="text-sm text-muted-foreground">{t.common.loadingCaseD}</p>
         </div>
       </div>
       <Skeleton className="h-8 w-2/3" />

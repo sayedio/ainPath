@@ -58,7 +58,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
       <h1 className="text-2xl sm:text-3xl">{M.title}</h1>
       <p className="mt-2 text-muted-foreground">{M.lead}</p>
 
-      <section className="mt-8 rounded-xl border border-border bg-card p-4">
+      <section className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
         <h2 className="text-sm font-medium">{M.matter}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{M.matterBody}</p>
       </section>
@@ -67,7 +67,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
 
       <ul className="mt-8 space-y-5">
         {analysis.findings.map((f) => (
-          <li key={f.id} className="rounded-xl border border-border bg-card p-5">
+          <li key={f.id} className="rounded-xl border border-border bg-card p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="font-serif text-xl">{bi(f.title)}</h2>
               <div className="flex flex-wrap gap-1.5">
@@ -96,28 +96,28 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
               </div>
             </div>
             <p className="mt-2 text-sm">{bi(f.risk)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{bi(f.statusReason)}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{bi(f.statusReason)}</p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">{M.clause}</p>
-                <p className="mt-1 rounded-md bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+                <p className="text-sm text-muted-foreground">{M.clause}</p>
+                <p className="mt-1 rounded-md bg-muted/50 p-3 font-mono text-sm leading-relaxed">
                   “{f.anchor.quote}”
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {fmt(M.page, { n: f.anchor.page })} · {f.anchor.evidenceId}
                 </p>
                 <a
                   href={fileUrl(id, f.anchor.evidenceId)}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 inline-block text-xs text-primary hover:underline"
+                  className="mt-1 inline-block text-sm text-primary hover:underline"
                 >
                   {M.open}
                 </a>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{M.authority}</p>
+                <p className="text-sm text-muted-foreground">{M.authority}</p>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {f.authorityIds.map((aid) => {
                     const a = authById[aid];
@@ -126,34 +126,34 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                         key={aid}
                         type="button"
                         onClick={() => a && setOpenAuth(a)}
-                        className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 font-mono text-xs text-primary hover:bg-primary/10"
+                        className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 font-mono text-sm text-primary hover:bg-primary/10"
                       >
                         [{aid}]
                       </button>
                     );
                   })}
                 </div>
-                <p className="mt-2 rounded-md bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+                <p className="mt-2 rounded-md bg-muted/50 p-3 font-mono text-sm leading-relaxed">
                   {f.authorityQuote}
                 </p>
               </div>
             </div>
 
             <div className="mt-4 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">{M.counter}</p>
+              <p className="text-sm text-muted-foreground">{M.counter}</p>
               <p className="mt-1 text-sm">{bi(f.counterpoint)}</p>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground">{M.assumptions}</p>
+                <p className="text-sm text-muted-foreground">{M.assumptions}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{bi(f.assumptions)}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{M.next}</p>
+                <p className="text-sm text-muted-foreground">{M.next}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{bi(f.nextCheck)}</p>
               </div>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               {f.origin === "both"
                 ? M.corroborated
                 : f.origin === "rules"
@@ -181,8 +181,8 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
             <li key={r.agent} className="flex gap-3 border-l-2 border-primary/30 pl-3">
               <div>
                 <p className="font-medium">{M.agent[r.agent]}</p>
-                <p className="text-xs text-muted-foreground">{M.agentDesc[r.agent]}</p>
-                <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">{M.agentDesc[r.agent]}</p>
+                <p className="mt-1 font-mono text-[0.8125rem] text-muted-foreground">
                   {r.status === "fallback" ? M.fallback : r.model} · {r.ms}ms
                   {r.note ? ` · ${r.note}` : ""}
                 </p>
@@ -195,7 +195,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
       {/* Source register */}
       <section className="mt-10">
         <h2 className="text-lg font-medium">{M.source}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{M.notVerifiedNote}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{M.notVerifiedNote}</p>
         <ul className="mt-4 divide-y divide-border border-y border-border">
           {data.authorities.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -204,7 +204,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                 className="text-left"
                 onClick={() => setOpenAuth(a)}
               >
-                <span className="font-mono text-xs text-primary">{a.id}</span>
+                <span className="font-mono text-sm text-primary">{a.id}</span>
                 <span className="ml-2 text-sm">{bi(a.title)}</span>
               </button>
               <Stamp tone={a.textKind === "verbatim" ? "ok" : "warn"}>
@@ -227,10 +227,10 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                 <p>
                   <span className="text-muted-foreground">{openAuth.section}</span>
                 </p>
-                <p className="rounded-md bg-muted/50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                <p className="rounded-md bg-muted/50 p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap">
                   {openAuth.passage}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {M.checked}: {openAuth.dateChecked} · {openAuth.version}
                 </p>
                 <Stamp tone={openAuth.textKind === "verbatim" ? "ok" : "warn"}>
@@ -259,7 +259,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                 <SheetDescription>{bi(openFinding.statusReason)}</SheetDescription>
               </SheetHeader>
               <div className="mt-4 space-y-3 px-1 text-sm">
-                <p className="font-mono text-xs">“{openFinding.anchor.quote}”</p>
+                <p className="font-mono text-sm">“{openFinding.anchor.quote}”</p>
                 <p className="text-muted-foreground">{bi(openFinding.counterpoint)}</p>
               </div>
             </>

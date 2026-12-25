@@ -44,7 +44,7 @@ export function DiffHighlighter({
           </li>
         ))}
       </ul>
-      <div className="space-y-0.5 text-xs text-muted-foreground">
+      <div className="space-y-0.5 text-sm text-muted-foreground">
         {recomputedStages.length > 0 && <p>{T("Worked out again:", "আবার হিসাব হয়েছে:")} <span className="font-medium text-foreground">{names(recomputedStages)}</span></p>}
         {reusedStages.length > 0 && <p>{T("Not affected:", "বদলায়নি:")} {names(reusedStages)}</p>}
       </div>

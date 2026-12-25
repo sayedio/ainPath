@@ -2,12 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 
 /** Confirms each fact as a buyer would, and checks that it was saved before the next one. */
 async function confirmFacts(page: Page) {
-  const rows = page.locator("main li").filter({ has: page.getByRole("button", { name: "Confirm", exact: true }) });
-  await expect(rows.first()).toBeVisible();
-  for (let i = 0; i < (await rows.count()); i++) {
-    if (!(await rows.nth(i).getByRole("textbox").inputValue())) continue;
-    await rows.nth(i).getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(rows.nth(i).getByText("Confirmed", { exact: true })).toBeVisible();
+  const open = page.locator("main li button:enabled").filter({ hasText: /^Confirm$/ });
+  const change = page.getByRole("button", { name: /^Change: / });
+  await expect(open.first()).toBeVisible();
+  while (await open.count()) {
+    const before = await change.count();
+    await open.first().click();
+    await expect(change).toHaveCount(before + 1);
   }
 }
 
@@ -120,4 +121,21 @@ test("documents: the PDF preview needs nothing from the internet", async ({ page
   await page.goto(`/case/${c.id}/documents`);
   await expect.poll(() => page.locator("canvas").first().evaluate((el: HTMLCanvasElement) => el.width)).toBeGreaterThan(400);
   expect(outside).toEqual([]);
+});
+
+test("confirm: answers are plain words, a future date is refused, and an answer can be changed", async ({ page }) => {
+  const c = await (await page.request.post("/api/cases", { data: { fixture: "daraz", lang: "en" } })).json();
+  await page.goto(`/case/${c.id}/confirm`);
+  await expect(page.getByLabel("Why was the return rejected?")).toHaveValue("substitute_approved");
+  await expect(page.locator("main")).not.toContainText("platform_return_rejected");
+  const date = page.getByLabel("When was it delivered?");
+  const row = page.locator("li").filter({ has: date });
+  const good = await date.inputValue();
+  await date.fill("2099-01-01");
+  await row.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("Enter a full date that is not in the future.")).toBeVisible();
+  await date.fill(good);
+  await row.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("button", { name: "Change: When was it delivered?" }).click();
+  await expect(date).toHaveValue(good);
 });

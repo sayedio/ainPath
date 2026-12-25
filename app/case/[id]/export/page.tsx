@@ -94,19 +94,19 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         </p>
       )}
 
-      <section className="mt-8 rounded-xl border border-border bg-card p-5">
+      <section className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
         <h2 className="font-medium">{E.summary}</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-muted-foreground">{t.story.channel}</dt>
+            <dt className="text-sm text-muted-foreground">{t.story.channel}</dt>
             <dd className="font-medium capitalize">{data.channel}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">{t.roadmap.title}</dt>
+            <dt className="text-sm text-muted-foreground">{t.roadmap.title}</dt>
             <dd className="font-medium">{data.roadmap ? bi(data.roadmap.headline) : "—"}</dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">{t.steps.story}</dt>
+            <dt className="text-sm text-muted-foreground">{t.steps.story}</dt>
             <dd className="mt-1 line-clamp-4 text-muted-foreground">{data.story || "—"}</dd>
           </div>
         </dl>
@@ -144,7 +144,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
                 {ev.filename}{" "}
                 <span className="text-muted-foreground">({t.docs.kinds[ev.kind]})</span>
               </span>
-              <span className="font-mono text-xs text-muted-foreground">{ev.id}</span>
+              <span className="font-mono text-sm text-muted-foreground">{ev.id}</span>
             </li>
           ))}
         </ul>
@@ -182,7 +182,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         <h2 className="font-medium">{E.downloads}</h2>
         {!approved && <p className="mt-2 text-sm text-muted-foreground">{E.needApprove}</p>}
 
-        <div className="mt-4 rounded-xl border border-border bg-card p-5">
+        <div className="mt-4 rounded-xl border border-border bg-card p-4 sm:p-6">
           <p className="font-medium">{E.pdfReport}</p>
           <p className="mt-1 text-sm text-muted-foreground">{E.pdfReportD}</p>
           <div className="mt-4">
@@ -206,9 +206,9 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
               ["memo", E.memoDl, E.memoD],
             ] as const
           ).map(([type, title, desc]) => (
-            <div key={type} className="rounded-xl border border-border bg-card p-4">
+            <div key={type} className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <p className="font-medium">{title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{desc}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {approved ? (
                   <>
