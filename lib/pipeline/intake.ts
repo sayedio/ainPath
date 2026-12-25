@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AgentRun, CaseRecord, Evidence, Fact, FactKey, IntakeCandidate } from "../types";
 import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
 import { classifyChat } from "../chat";
+import { caseNow, todayIso } from "../engines/deadline";
 import { DATE_KEYS, FACT_OPTIONS } from "../facts";
 import { findDates, isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../text";
 
@@ -122,6 +123,9 @@ const IntakeSchema = z.object({
   })).max(20),
 });
 
+const ORDERED = /order|bought|অর্ডার|কিনেছি|কিনি|kinechi|kinsi/iu;
+const ARRIVED = /arriv|deliver|receiv|\bgot\b|\bcame\b|পেয়েছি|পেলাম|হাতে পা|এসেছে|এলো|ডেলিভারি পা|peyechi|peyesi|pelam|esheche|esechhe|aslo/iu;
+
 function storyFallback(story: string): Record<string, string> {
   const o: Record<string, string> = {};
   const models = [...new Set([...story.matchAll(/model\s+([A-Za-z0-9]+)/gi)].map((m) => m[1].toUpperCase()))];
@@ -134,6 +138,13 @@ function storyFallback(story: string): Record<string, string> {
   if (/reject|declin|বাতিল|প্রত্যাখ্যান/i.test(story)) o.prior_action = "platform_return_rejected";
   if (/substitut|বিকল্প/i.test(story) && o.prior_action) o.rejection_reason = "substitute_approved";
   if (/no receipt|রসিদ নেই|কোনো রসিদ/i.test(story)) o.has_receipt = "no";
+  // A sentence with one full date and one of the two events. Anything less clear is asked instead.
+  for (const sentence of story.split(/[।!?\n]|\.(?=\s|$)/)) {
+    const days = findDates(sentence);
+    const arrived = ARRIVED.test(sentence);
+    if (days.length !== 1 || arrived === ORDERED.test(sentence)) continue;
+    o[arrived ? "delivery_date" : "order_date"] ??= days[0];
+  }
   return o;
 }
 
@@ -216,12 +227,17 @@ async function modelCandidates(c: CaseRecord, useModel: boolean) {
 
 export async function runIntake(c: CaseRecord, opts: { model?: boolean } = {}): Promise<{ facts: Fact[]; run: AgentRun; reused: boolean }> {
   const intake = await modelCandidates(c, opts.model !== false);
-  const docs = docFacts(c);
+  // A day that has not come yet was read wrong, so it is left out and asked.
+  const today = todayIso(caseNow(c));
+  const past = (all: Partial<Record<FactKey, Cand>>): Partial<Record<FactKey, Cand>> =>
+    Object.fromEntries(Object.entries(all).filter(([k, v]) => !(v && DATE_KEYS.includes(k as FactKey) && v.value > today)));
+  const docs = past(docFacts(c));
+  const found = past(intake.candidates);
   const previous = new Map(c.facts.map((f) => [f.key, f]));
   const facts: Fact[] = [];
   for (const key of FACT_KEYS) {
     const old = previous.get(key);
-    const model = intake.candidates[key];
+    const model = found[key];
     const doc = docs[key];
     const candidate = doc?.value === "none" && key === "chat_context" && model?.evidenceIds.length
       ? model : doc ?? model;
@@ -242,7 +258,7 @@ export async function runIntake(c: CaseRecord, opts: { model?: boolean } = {}): 
 
   const delivery = facts.find((f) => f.key === "delivery_date")!;
   const savedAlt = previous.get("delivery_date_alt");
-  const other = [docs.delivery_date, docs.delivery_date_alt, intake.candidates.delivery_date, savedAlt?.source === "user" ? savedAlt : undefined]
+  const other = [docs.delivery_date, docs.delivery_date_alt, found.delivery_date, savedAlt?.source === "user" ? savedAlt : undefined]
     .find((candidate) => candidate && candidate.value !== delivery.value && isCalendarDate(candidate.value));
   if (delivery.value && other) {
     facts.push({

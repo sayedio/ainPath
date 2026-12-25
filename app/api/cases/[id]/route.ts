@@ -92,7 +92,7 @@ function applyPatch(c: CaseRecord, p: z.infer<typeof Patch>) {
   if (p.channel) c.channel = p.channel;
   if (p.lang) c.lang = p.lang;
   if (p.paymentChannel) c.paymentChannel = p.paymentChannel;
-  if (p.facts?.some((u) => u.value !== undefined && !isValidFactValue(u.key, u.value))) throw new HttpError(400, "invalid-fact-value");
+  if (p.facts?.some((u) => u.value !== undefined && !isValidFactValue(u.key, u.value, todayIso(caseNow(c))))) throw new HttpError(400, "invalid-fact-value");
   for (const u of p.facts ?? []) {
     let f = c.facts.find((x) => x.key === u.key);
     if (!f) {

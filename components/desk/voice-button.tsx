@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Mic, Square } from "lucide-react";
 import { toast } from "sonner";
 import { BusySpinner } from "@/components/busy-overlay";
@@ -9,6 +9,8 @@ import { voiceToText } from "@/lib/client";
 import { useI18n } from "@/lib/i18n/context";
 
 const LIMIT = 90;
+const canRecord = () => "MediaRecorder" in window && !!navigator.mediaDevices?.getUserMedia;
+const noChange = () => () => {};
 
 /** Speak instead of typing. The words come back as text for the buyer to check. The sound is not kept. */
 export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string | null>; onText: (text: string) => void }) {
@@ -16,6 +18,8 @@ export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string |
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
+  // Browsers offer the microphone only on a secure address, so the button is not shown where it cannot work.
+  const possible = useSyncExternalStore(noChange, canRecord, () => false);
 
   useEffect(() => {
     if (state !== "recording") return;
@@ -60,6 +64,7 @@ export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string |
     setState("recording");
   }
 
+  if (!possible) return null;
   if (state === "sending")
     return <Button type="button" variant="outline" disabled><BusySpinner className="size-4" />{T("Writing it down", "লেখা হচ্ছে")}</Button>;
   if (state === "recording")
@@ -76,5 +81,3 @@ export function VoiceButton({ caseId, onText }: { caseId: () => Promise<string |
     </Button>
   );
 }
-
-export const canRecord = () => typeof window !== "undefined" && "MediaRecorder" in window && !!navigator.mediaDevices?.getUserMedia;

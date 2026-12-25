@@ -31,16 +31,25 @@ const PAID: [PaymentChannel, RegExp][] = [
   ["CARD_DEBIT_CREDIT", /\b(?:visa|mastercard|amex)\b|(?:debit|credit) card|card ending|(?:ডেবিট|ক্রেডিট) কার্ড/iu],
 ];
 
-/** Fills in the shop and the payment until the buyer answers them. */
+const DARAZ = /daraz|দারাজ/iu;
+const PAGE = /facebook|ফেসবুক|messenger|মেসেঞ্জার|whatsapp|\bfb\b|\bpage\b|পেজ/iu;
+/** Only a marketplace has these on its screens, even where its name is not on the screenshot. */
+const MARKET = /return request|return\/refund|order (?:number|no\b|id)|sold by/iu;
+
+/**
+ * Fills in the shop and the payment until the buyer answers them. The whole route depends on the shop,
+ * so it is never guessed: when the papers do not say it, the buyer is asked.
+ */
 export function inferCase(c: CaseRecord): void {
   if (c.fixture) return;
   const words = (kinds?: EvidenceKind[]) =>
     c.evidence.filter((e) => e.kind !== "terms" && (!kinds || kinds.includes(e.kind)))
       .map((e) => [e.app ?? "", ...e.pages.map((p) => p.text)].join("\n")).join("\n");
   if (!c.answered?.includes("channel")) {
-    const all = `${c.story}\n${words()}`;
-    const shop: Channel = /daraz|দারাজ/iu.test(all) ? "daraz"
-      : /facebook|ফেসবুক|messenger|মেসেঞ্জার|whatsapp|\bfb\b|\bpage\b|পেজ/iu.test(all) || c.evidence.some((e) => e.kind === "chat") ? "facebook" : "other";
+    const papers = words(["order", "rejection", "delivery", "receipt"]);
+    const shop: Channel = DARAZ.test(c.story) ? "daraz" : PAGE.test(c.story) ? "facebook"
+      : DARAZ.test(words()) ? "daraz" : PAGE.test(papers) ? "facebook"
+        : PAGE.test(words(["chat", "other"])) && !MARKET.test(papers) ? "facebook" : "other";
     c.channel = shop;
   }
   if (!c.answered?.includes("payment")) {

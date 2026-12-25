@@ -24,7 +24,7 @@ export interface Shot {
   until?: number;
   evidenceId?: string;
   error?: string;
-  /** the AI's daily limit was reached, so this picture was read the plain way */
+  /** the AI's limit was reached, so this picture was read the plain way */
   plain?: boolean;
 }
 

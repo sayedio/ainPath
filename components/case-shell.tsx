@@ -51,7 +51,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             <Button type="button" variant="ghost" size="sm" className="h-10" onClick={() => router.push("/")}>{T("Leave", "বেরিয়ে যান")}</Button>
           </div>
           <nav aria-label={T("Steps", "ধাপ")} className="col-span-2 lg:order-2 lg:col-span-1 lg:justify-self-center">
-            <ol className="flex items-center">
+            <ol className="grid grid-cols-3 sm:flex sm:items-center">
               {STEPS.map((s, i) => {
                 const active = i === at, reachable = i === 0 || open;
                 const inner = (
@@ -60,7 +60,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                       aria-hidden
                       className={cn(
                         "grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200",
-                        i < at ? "border-primary bg-primary text-primary-foreground" : active ? "border-primary" : "border-border",
+                        i < at ? "border-primary bg-primary text-primary-foreground" : active ? "border-primary bg-background" : "border-border bg-background",
                       )}
                     >
                       {i < at ? <Check className="size-3" strokeWidth={3.5} /> : active && <span className="size-2 rounded-full bg-primary" />}
@@ -68,10 +68,10 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                     {T(s.en, s.bn)}
                   </>
                 );
-                const cls = "flex h-12 items-center gap-2 rounded-sm text-sm whitespace-nowrap sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+                const cls = "relative z-10 flex h-14 flex-col items-center justify-center gap-1.5 rounded-sm text-[0.8125rem] leading-none whitespace-nowrap sm:h-12 sm:flex-row sm:gap-2 sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
                 return (
-                  <li key={s.id} className={cn("flex items-center", i > 0 && "min-w-0 flex-1 lg:flex-none")}>
-                    {i > 0 && <span aria-hidden className={cn("mx-2 h-0.5 min-w-3 flex-1 sm:mx-3 lg:w-10 lg:flex-none", i <= at ? "bg-primary" : "bg-border")} />}
+                  <li key={s.id} className={cn("relative grid min-w-0 sm:flex sm:items-center", i > 0 && "sm:flex-1 lg:flex-none")}>
+                    {i > 0 && <span aria-hidden className={cn("absolute top-[1.1rem] right-1/2 h-0.5 w-full sm:static sm:mx-3 sm:w-auto sm:min-w-3 sm:flex-1 lg:w-10 lg:flex-none", i <= at ? "bg-primary" : "bg-border")} />}
                     {reachable ? (
                       <Link href={`/case/${caseId}/${s.id}`} aria-current={active ? "step" : undefined} className={cn(cls, active ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{inner}</Link>
                     ) : (

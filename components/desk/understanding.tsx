@@ -94,7 +94,7 @@ export function Understanding({ c, known, chat, busy, onPoint, onShowChat, claim
     { key: "delivery_date", name: T("Arrived on", "হাতে পেয়েছেন"), value: !clash && fact("delivery_date") ? day(fact("delivery_date")!.value) : "", from: source(fact("delivery_date")) },
     { key: "payment", name: T("Paid by", "টাকা দিয়েছেন"), value: label(PAYMENT_CHOICES, c.paymentChannel), from: null },
     { key: "prior_action", name: T("Return", "ফেরত"), value: prior ? (prior.value === "none" ? T("Not asked for yet", "এখনো চাননি") : bi(VALUE_LABEL[prior.value])) : "", from: source(prior) },
-    ...(!claimMatters && reason && reason.value !== "none"
+    ...(reason && !["none", "substitute_approved"].includes(reason.value)
       ? [{ key: "rejection_reason" as const, name: T("Their reason", "ওদের কারণ"), value: bi(VALUE_LABEL[reason.value]), from: source(reason) }] : []),
   ];
   const shown = rows.filter((r) => r.value);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -24,12 +24,14 @@ import { analyzeCase, createCase, fileUrl, patchCase, recordConsent, swapChat } 
 import { addFiles, closeDesk, dropShot, openDesk, readAgain, replaySample, retryShot, showShot, skipReplay, storyChanged, useDesk, type Shot } from "@/lib/desk-store";
 import { useI18n } from "@/lib/i18n/context";
 import { KIND_LABEL } from "@/lib/labels";
-import { setLastCase } from "@/lib/last-case";
+import { keepStoryDraft, setLastCase, storyDraft } from "@/lib/last-case";
 import { dateClash, openQuestions } from "@/lib/questions";
 import { lineOf, turnLines } from "@/lib/reading";
 import { caseChat } from "@/lib/rules";
 import type { CaseView, Evidence, EvidenceKind, EvidenceLine, Fact } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const noChange = () => () => {};
 
 interface Sheet {
   key: string;
@@ -78,7 +80,12 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
   // Pictures picked here but never allowed must not end up in another case.
   useEffect(() => () => { if (!id) closeDesk(true); }, [id]);
 
-  const story = draft ?? c?.story ?? "";
+  const kept = useSyncExternalStore(noChange, () => storyDraft(id), () => null);
+  const story = draft ?? kept ?? c?.story ?? "";
+  const write = (text: string) => {
+    setDraft(text);
+    keepStoryDraft(id, text);
+  };
 
   /** Makes sure there is a case that may be read. Asks once. */
   const ready = useCallback(async (): Promise<string | null> => {
@@ -111,10 +118,12 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
     const good = files.filter((f) => /^image\/(png|jpe?g|webp)$|pdf$|^text\//.test(f.type) || /\.(png|jpe?g|webp|pdf|txt)$/i.test(f.name));
     if (good.length < files.length) toast.error(T("Only pictures, PDF and text can be read.", "শুধু ছবি, PDF আর লেখা পড়া যায়।"));
     if (!good.length) return;
+    // A kept case that may no longer be read: ask first, then add. On the start page nothing is read before the answer anyway.
+    if (id && !allowed && !(await ready())) return;
     addFiles(good);
     const target = await ready();
     if (target) enter(target);
-  }, [ready, enter, T]);
+  }, [id, allowed, ready, enter, T]);
 
   async function giveStory() {
     const text = story.trim();
@@ -122,6 +131,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
     if (!target) return;
     if (text !== (c?.story ?? "") && !(await run("story", () => patchCase(target, { story: text })))) return;
     setDraft(null);
+    keepStoryDraft(id, null);
     enter(target);
     storyChanged();
   }
@@ -199,7 +209,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
     <div>
       <label htmlFor="story" className={large ? "font-serif text-xl" : "text-sm font-medium"}>{large ? T("Or tell it in your own words", "অথবা নিজের মতো করে বলুন") : T("Your story", "আপনার কথা")}</label>
       <Textarea
-        id="story" rows={large ? 4 : 5} maxLength={STORY.max} value={story} onChange={(e) => setDraft(e.target.value)} className="mt-3 bg-background text-base leading-relaxed"
+        id="story" rows={large ? 4 : 5} maxLength={STORY.max} value={story} onChange={(e) => write(e.target.value)} className="mt-3 bg-background text-base leading-relaxed"
         placeholder={T(
           "For example: I ordered a black headphone from a Facebook page on 5 December and paid by bKash. A blue one came. They say I agreed to it.",
           "যেমন: ৫ ডিসেম্বর ফেসবুক পেজ থেকে কালো হেডফোন অর্ডার করি, বিকাশে টাকা দিই। নীল একটা এসেছে। ওরা বলছে, আমি নাকি রাজি ছিলাম।",
@@ -209,7 +219,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
         <Button type="button" size="lg" className="h-12 px-5 text-base" disabled={story.trim().length < STORY.min || !!saving || story.trim() === (c?.story ?? "").trim()} onClick={() => void giveStory()}>
           {saving === "story" && <BusySpinner className="size-4" />}{large ? T("Read my story", "আমার কথা পড়ুন") : T("Save and read again", "সেভ করে আবার পড়ুন")}
         </Button>
-        {ai && (!c || c.ai.allowed) && <VoiceButton caseId={ready} onText={(text) => setDraft([story.trim(), text].filter(Boolean).join("\n"))} />}
+        {ai && (!c || c.ai.allowed) && <VoiceButton caseId={ready} onText={(text) => write([story.trim(), text].filter(Boolean).join("\n"))} />}
       </div>
     </div>
   );
@@ -300,7 +310,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
               <div className="mt-3 flex min-h-12 items-start justify-between gap-3">
                 <Status sheet={current} ai={!!c?.ai.allowed || !!c?.fixture} allowed={allowed} onStart={async () => { const target = await ready(); if (target) enter(target); }} />
                 {current.ev && current.state === "done" && !busy && (
-                  <Button type="button" variant="ghost" className="h-11 shrink-0" aria-expanded={editing === current.key} onClick={() => setEditing(editing === current.key ? null : current.key)}>
+                  <Button type="button" variant="ghost" className="h-11 shrink-0" aria-expanded={editing === current.key} onClick={() => { showShot(current.key); setEditing(editing === current.key ? null : current.key); }}>
                     <Pencil aria-hidden />{T("Correct", "ঠিক করুন")}
                   </Button>
                 )}
@@ -409,7 +419,7 @@ function Status({ sheet, ai, allowed, onStart }: { sheet: Sheet; ai: boolean; al
   const { T, bi, lang, fmt } = useI18n();
   const num = (n: number) => (lang === "bn" ? toBnDigits(n) : String(n));
   const last = sheet.lines.findLast((l) => l.role !== "shop")?.text;
-  const noAi = <span className="block text-sm text-muted-foreground">{T("The AI’s limit for today is used up. We read it the simple way, so check it.", "আজকের মতো এআইয়ের সীমা শেষ। সাধারণভাবে পড়া হয়েছে, তাই একটু মিলিয়ে নিন।")}</span>;
+  const noAi = <span className="block text-sm text-muted-foreground">{T("The AI’s limit is used up for now. We read it the simple way, so check it.", "এআইয়ের সীমা আপাতত শেষ। সাধারণভাবে পড়া হয়েছে, তাই একটু মিলিয়ে নিন।")}</span>;
   if (!allowed)
     return <Button type="button" className="h-11" onClick={onStart}>{T("Start reading", "পড়া শুরু করুন")}</Button>;
   if (sheet.state === "cooling") return <Cooling until={sheet.until ?? 0} />;

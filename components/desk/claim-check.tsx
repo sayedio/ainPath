@@ -4,12 +4,11 @@ import { FallingStamp } from "@/components/desk/falling-stamp";
 import { ChatThread } from "@/components/chat-thread";
 import type { ChatReading } from "@/lib/chat";
 import { useI18n } from "@/lib/i18n/context";
-import { VALUE_LABEL } from "@/lib/labels";
 import { claimVerdict } from "@/lib/verdict";
 
 /** "You agreed", says the seller. Does the chat show it? The claim, the lines that decide, the result. */
 export function ClaimCheck({ claim, context, reading, onShow, children }: {
-  /** the reason they gave, or nothing when only the chat is known */
+  /** the reason they gave, if they gave one */
   claim?: string;
   context: string | undefined;
   reading: Pick<ChatReading, "turns" | "ask" | "reply"> | null;
@@ -24,9 +23,9 @@ export function ClaimCheck({ claim, context, reading, onShow, children }: {
     <div>
       <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-start sm:gap-6">
         <div>
-          <p className="text-sm text-muted-foreground">{claim ? T("They say", "ওরা বলছে") : T("The seller may say", "বিক্রেতা বলতে পারে")}</p>
+          <p className="text-sm text-muted-foreground">{claim === "substitute_approved" ? T("They say", "ওরা বলছে") : T("The seller may say", "বিক্রেতা বলতে পারে")}</p>
           <p className="mt-1 font-serif text-lg leading-snug">
-            “{claim && claim !== "substitute_approved" && VALUE_LABEL[claim] ? bi(VALUE_LABEL[claim]) : T("The customer agreed to take another item", "ক্রেতা অন্য পণ্য নিতে রাজি ছিলেন")}”
+            “{T("The customer agreed to take another item", "ক্রেতা অন্য পণ্য নিতে রাজি ছিলেন")}”
           </p>
         </div>
         {known && <FallingStamp word={bi(verdict.word)} tone={verdict.tone} delay={0.75} className="justify-self-start sm:mt-1" />}

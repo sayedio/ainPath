@@ -7,6 +7,7 @@ import { ArrowRight, ExternalLink, Pencil, UserRound } from "lucide-react";
 import { BusySpinner } from "@/components/busy-overlay";
 import { CopyButton } from "@/components/copy-button";
 import { LetterBody } from "@/components/letter-body";
+import { Listen } from "@/components/listen";
 import { ReporterDetailsModal } from "@/components/reporter-details-modal";
 import { DayStrip } from "@/components/result/day-strip";
 import { Stamp } from "@/components/stamp";
@@ -23,7 +24,7 @@ const big = "h-13 px-7 text-lg max-sm:w-full";
 
 /** The answer to "what do I do now?": one action, the days left for it, and the words to send. */
 export function ActionCard({ c, action: a, was }: { c: CaseView; action: NextAction; /** the advice before the chat changed */ was?: Bi }) {
-  const { T, bi, lang } = useI18n();
+  const { T, bi, lang, fmt } = useI18n();
   const still = useReducedMotion();
   const clocks = c.roadmap.clocks ?? [];
   const clock = a.clock && (clocks.find((x) => x.clockId === a.clock && x.status !== "NOT_APPLICABLE") ?? clocks.find((x) => x.clockId === "CRPA_S60_30D"));
@@ -31,7 +32,10 @@ export function ActionCard({ c, action: a, was }: { c: CaseView; action: NextAct
 
   return (
     <section aria-labelledby="now">
-      <p className="text-base font-medium text-primary">{T("Do this now", "এখন এটা করুন")}</p>
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <p className="text-base font-medium text-primary">{T("Do this now", "এখন এটা করুন")}</p>
+        <Listen text={[bi(a.title), bi(a.detail), counting && fmt(T("{n} days left.", "{n} দিন বাকি।"), { n: counting.daysRemaining ?? 0 })].filter(Boolean).join("। ")} />
+      </div>
       {was && was[lang] !== a.title[lang] && (
         <motion.p
           key={was[lang]}
@@ -132,12 +136,13 @@ function ReadyLetter({ c, action: a, target }: { c: CaseView; action: NextAction
           <p className="pt-1 text-sm text-muted-foreground sm:pt-0">
             {target === "platform" ? T("Letter to Daraz", "দারাজকে চিঠি") : target === "seller" ? T("Message to the seller", "বিক্রেতাকে বার্তা") : T("Complaint to the consumer directorate", "ভোক্তা অধিদপ্তরে অভিযোগ")}
           </p>
-          <div className="flex items-center gap-x-5">
+          <div className="flex flex-wrap items-center gap-x-5">
             {target !== "seller" && !c.reporter && !c.letters?.[`${target}_${lang}`] && (
               <button type="button" onClick={() => setNaming(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <UserRound aria-hidden className="size-3.5" />{T("Put in my name", "আমার নাম বসান")}
               </button>
             )}
+            <Listen text={text} className="-mx-2.5 text-sm text-primary" />
             <Link href={`/case/${c.id}/export?to=${target}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               <Pencil aria-hidden className="size-3.5" />{T("Change it", "লেখা বদলান")}
             </Link>
