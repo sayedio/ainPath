@@ -63,7 +63,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const jar = await cookies();
   const raw = jar.get("ainpath.lang")?.value;
-  const initialLang: Lang = raw === "en" || raw === "bn" ? raw : "en";
+  const initialLang: Lang = raw === "en" || raw === "bn" ? raw : "bn";
 
   return (
     <html

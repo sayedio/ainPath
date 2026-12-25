@@ -2,7 +2,7 @@
 import type { CaseRecord, LetterTarget } from "./types";
 
 export function letterTargets(c: Pick<CaseRecord, "channel">): LetterTarget[] {
-  return c.channel === "daraz" ? ["platform", "dncrp"] : ["dncrp"];
+  return c.channel === "daraz" ? ["platform", "dncrp", "seller"] : ["dncrp", "seller"];
 }
 
 /** Without the layout marks, for pasting into a form or a message. */

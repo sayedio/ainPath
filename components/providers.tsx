@@ -22,7 +22,7 @@ export function Providers({
     >
       <I18nProvider initialLang={initialLang}>
         {children}
-        <Toaster richColors position="bottom-center" />
+        <Toaster richColors position="top-center" offset={72} mobileOffset={{ top: 68 }} />
       </I18nProvider>
     </ThemeProvider>
   );

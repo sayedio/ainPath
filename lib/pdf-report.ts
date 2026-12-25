@@ -293,6 +293,7 @@ export async function buildCasePdf(c: CaseRecord, lang: Lang, doRedact: boolean,
 
   for (const target of letterTargets(c)) {
     if (target === "platform") title("Letter to the marketplace", "মার্কেটপ্লেসে পাঠানোর চিঠি");
+    else if (target === "seller") title("Message to the seller", "বিক্রেতাকে বার্তা");
     else title("Complaint to the consumer directorate", "ভোক্তা অধিদপ্তরে অভিযোগ");
     const text = details && !c.letters?.[`${target}_${lang}`] ? currentLetter({ ...c, reporter: details }, lang, target) : currentLetter(c, lang, target);
     for (const b of letterBlocks(r(text))) {

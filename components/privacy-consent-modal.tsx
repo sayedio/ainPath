@@ -18,7 +18,7 @@ export function PrivacyConsentModal({
     sensitiveDataAck: boolean;
   }) => Promise<void> | void;
 }) {
-  const { t } = useI18n();
+  const { t, T } = useI18n();
   const C = t.consent;
   const [mode, setMode] = useState<ProcessingMode>("LOCAL_OFFLINE");
   const [days, setDays] = useState<1 | 7 | 30>(7);
@@ -30,12 +30,12 @@ export function PrivacyConsentModal({
 
   const ready = purposes && sensitive;
 
-  async function accept(forceLocal?: boolean) {
+  async function accept() {
     if (!ready || busy) return;
     setBusy(true);
     try {
       await onAccept({
-        processingMode: forceLocal ? "LOCAL_OFFLINE" : mode,
+        processingMode: mode,
         retentionDays: days,
         sensitiveDataAck: true,
       });
@@ -58,10 +58,10 @@ export function PrivacyConsentModal({
         <h2 id="consent-title" className="font-serif text-2xl">
           {C.title}
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{C.lead}</p>
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">{C.lead}</p>
 
         <fieldset className="mt-6 space-y-2">
-          <legend className="text-sm font-medium">{C.local}</legend>
+          <legend className="text-base font-medium">{T("Who may read them?", "কে পড়বে?")}</legend>
           {(
             [
               ["LOCAL_OFFLINE", C.local],
@@ -71,9 +71,10 @@ export function PrivacyConsentModal({
             <button
               key={id}
               type="button"
+              aria-pressed={mode === id}
               onClick={() => setMode(id)}
               className={cn(
-                "w-full rounded-xl border px-4 py-3 text-left text-sm",
+                "w-full rounded-xl border px-4 py-3 text-left text-base leading-relaxed",
                 mode === id ? "border-primary bg-primary/8" : "border-border"
               )}
             >
@@ -83,7 +84,7 @@ export function PrivacyConsentModal({
         </fieldset>
 
         <fieldset className="mt-5">
-          <legend className="text-sm font-medium">{C.retention}</legend>
+          <legend className="text-base font-medium">{C.retention}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {(
               [
@@ -95,9 +96,10 @@ export function PrivacyConsentModal({
               <button
                 key={d}
                 type="button"
+                aria-pressed={days === d}
                 onClick={() => setDays(d)}
                 className={cn(
-                  "rounded-lg border px-3 py-2 text-sm",
+                  "min-h-11 rounded-lg border px-4 py-2 text-base",
                   days === d ? "border-primary bg-primary/8" : "border-border"
                 )}
               >
@@ -107,19 +109,19 @@ export function PrivacyConsentModal({
           </div>
         </fieldset>
 
-        <label className="mt-5 flex items-start gap-3 text-sm">
+        <label className="mt-5 flex min-h-11 items-start gap-3 text-base">
           <input
             type="checkbox"
-            className="mt-1 size-4"
+            className="mt-1 size-5 accent-[var(--primary)]"
             checked={purposes}
             onChange={(e) => setPurposes(e.target.checked)}
           />
           <span>{C.purposes}</span>
         </label>
-        <label className="mt-3 flex items-start gap-3 text-sm">
+        <label className="mt-2 flex min-h-11 items-start gap-3 text-base">
           <input
             type="checkbox"
-            className="mt-1 size-4"
+            className="mt-1 size-5 accent-[var(--primary)]"
             checked={sensitive}
             onChange={(e) => setSensitive(e.target.checked)}
           />
@@ -136,19 +138,9 @@ export function PrivacyConsentModal({
           >
             {busy ? <BusyInline label={C.accepting} /> : C.accept}
           </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="h-11"
-            disabled={busy || !ready}
-            aria-disabled={busy || !ready}
-            onClick={() => void accept(true)}
-          >
-            {busy ? <BusyInline label={C.accepting} /> : C.localOnly}
-          </Button>
         </div>
         {!ready ? (
-          <p className="mt-3 text-xs text-muted-foreground">{C.tickBoth}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{C.tickBoth}</p>
         ) : null}
       </div>
     </div>

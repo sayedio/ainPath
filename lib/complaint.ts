@@ -19,6 +19,7 @@ export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: R
   const ordered = get("item_ordered") || blank("item ordered", "অর্ডার করা পণ্য");
   const received = get("item_received") || blank("item received", "পাওয়া পণ্য");
   const out: string[] = [];
+  if (target === "seller") return sellerMessage(c, l);
 
   if (target === "dncrp") {
     out.push(T("To\nDirector General\nDirectorate of National Consumer Rights Protection", "বরাবর\nমহাপরিচালক\nজাতীয় ভোক্তা-অধিকার সংরক্ষণ অধিদপ্তর"));
@@ -79,6 +80,28 @@ export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: R
     out.push("## " + T("Attached", "সংযুক্তি"));
     out.push(files.map((e) => `- ${pick(KIND_LABEL[e.kind], l)} (${e.filename})`).join("\n"));
   }
+  return out.join("\n\n");
+}
+
+/** Short enough to send in Messenger. It never denies an agreement the chat may show. */
+function sellerMessage(c: CaseRecord, l: Lang): string {
+  const T = (en: string, bn: string) => (l === "bn" ? bn : en);
+  const get = (k: string) => c.facts.find((f) => f.key === k)?.value ?? "";
+  const ordered = get("item_ordered");
+  const received = get("item_received");
+  const on = isCalendarDate(get("delivery_date")) ? formatDateDisplay(get("delivery_date"), l) : "";
+  const context = get("chat_context");
+  const out = [T("Hello,", "আসসালামু আলাইকুম,")];
+  out.push(ordered && received
+    ? T(`I ordered "${ordered}" from you, but I received "${received}"${on ? ` on ${on}` : ""}.`, `আমি আপনার কাছে "${ordered}" অর্ডার করেছিলাম, কিন্তু ${on ? `${on} তারিখে ` : ""}"${received}" পেয়েছি।`)
+    : T("The item I received from you is not the one I ordered.", "আপনার কাছ থেকে যে পণ্য পেয়েছি, সেটি আমার অর্ডার করা পণ্য নয়।"));
+  if (context === "address_confirmation")
+    out.push(T("My reply in the chat was only to confirm my delivery address. I did not agree to a different item there.", "চ্যাটে আমার উত্তরটি শুধু ডেলিভারির ঠিকানা নিশ্চিত করার জন্য ছিল। সেখানে আমি অন্য পণ্যে রাজি হইনি।"));
+  if (context === "substitution_approval") {
+    out.push(T("In the chat you offered me a different item. Please tell me in writing exactly which model you offered, at what price, and how it differs from my order.", "চ্যাটে আপনি অন্য একটি পণ্যের প্রস্তাব দিয়েছিলেন। ঠিক কোন মডেল, কত দাম আর আমার অর্ডারের সঙ্গে কী পার্থক্য ছিল, লিখে জানান।"));
+    out.push(T("I would like to know if I can still get the item I ordered, or my money back.", "আমার অর্ডার করা পণ্যটি বা টাকা ফেরত পাওয়া যাবে কি না, সেটাও জানান।"));
+  } else out.push(T("Please send me the item I ordered, or return my money. Tell me in writing by which date you will do this.", "আমার অর্ডার করা পণ্যটি দিন, অথবা টাকা ফেরত দিন। কত তারিখের মধ্যে দেবেন, লিখে জানান।"));
+  out.push(T("Thank you.", "ধন্যবাদ।"));
   return out.join("\n\n");
 }
 

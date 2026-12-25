@@ -34,7 +34,7 @@ const Patch = z.object({
   approved: z.boolean().optional(),
   /** null restores the generated letter */
   letter: z.object({
-    target: z.enum(["platform", "dncrp"]),
+    target: z.enum(["platform", "dncrp", "seller"]),
     lang: z.enum(["bn", "en"]),
     text: z.string().trim().min(1).max(8000).nullable(),
   }).optional(),
