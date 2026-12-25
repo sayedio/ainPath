@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 /** The chat, with a line from the seller's question to the buyer's reply that answered it. */
-export function ChatThread({ reading }: { reading: ChatReading }) {
+export function ChatThread({ reading }: { reading: Pick<ChatReading, "turns" | "ask" | "reply"> }) {
   const { T } = useI18n();
   const still = useReducedMotion();
   const [all, setAll] = useState(false);
