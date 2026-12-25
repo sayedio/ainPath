@@ -6,26 +6,31 @@ import { CaseLoading, CaseMissing } from "@/components/case-loading";
 import { StepNav } from "@/components/case-shell";
 import { Stamp } from "@/components/stamp";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
+import { LetterCard } from "@/components/letter-card";
 import { ReporterDetailsModal } from "@/components/reporter-details-modal";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useCase } from "@/hooks/use-case";
 import { useI18n } from "@/lib/i18n/context";
 import { deleteCase, exportUrl, patchCase } from "@/lib/client";
+import { formatDateDisplay } from "@/lib/bn-format";
+import { factDisplay } from "@/lib/labels";
 import { setLastCase } from "@/lib/last-case";
 import type { ReporterDetails } from "@/lib/types";
 import { toast } from "sonner";
 
 export default function ExportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { t, bi, lang } = useI18n();
+  const { t, T, bi, lang } = useI18n();
   const E = t.export;
   const router = useRouter();
   const { data, setData, loading, error } = useCase(id);
   const [redact, setRedact] = useState(true);
   const [busy, setBusy] = useState<"approve" | "delete" | null>(null);
   const [reporterOpen, setReporterOpen] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   if (loading) return <CaseLoading />;
@@ -44,7 +49,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
   }
 
   async function purge() {
-    if (!confirm(E.delConfirm)) return;
+    setAskDelete(false);
     setBusy("delete");
     try {
       await deleteCase(id);
@@ -94,12 +99,14 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         </p>
       )}
 
+      {hasAnalysis && <LetterCard data={data} />}
+
       <section className="mt-8 rounded-xl border border-border bg-card p-4 sm:p-6">
         <h2 className="font-medium">{E.summary}</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-sm text-muted-foreground">{t.story.channel}</dt>
-            <dd className="font-medium capitalize">{data.channel}</dd>
+            <dd className="font-medium">{t.story[data.channel]}</dd>
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">{t.roadmap.title}</dt>
@@ -117,7 +124,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
               <li key={f.key} className="flex flex-wrap justify-between gap-2 border-t border-border/60 py-2">
                 <span className="text-muted-foreground">{t.confirm.ask[f.key]}</span>
                 <span className="flex items-center gap-2 font-medium">
-                  {f.value}
+                  {factDisplay(f.key, f.value, lang)}
                   <Stamp
                     tone={
                       f.status === "confirmed"
@@ -144,7 +151,6 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
                 {ev.filename}{" "}
                 <span className="text-muted-foreground">({t.docs.kinds[ev.kind]})</span>
               </span>
-              <span className="font-mono text-sm text-muted-foreground">{ev.id}</span>
             </li>
           ))}
         </ul>
@@ -169,7 +175,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         ) : (
           <>
             <Stamp tone="ok">
-              {E.approvedAt} {data.approvedAt?.slice(0, 10)}
+              {E.approvedAt} {formatDateDisplay(data.approvedAt!.slice(0, 10), lang)}
             </Stamp>
             <Button variant="outline" disabled={!!busy || pdfBusy} onClick={() => void toggleApprove(false)}>
               {busy === "approve" ? <BusyInline label={t.common.saving} /> : E.unapprove}
@@ -177,6 +183,10 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
           </>
         )}
       </div>
+
+      <p className="mt-2 text-sm text-muted-foreground">
+        {T("Approving sends nothing. It only unlocks copying and downloads for you.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু আপনার কপি ও ডাউনলোড চালু হয়।")}
+      </p>
 
       <section className="mt-10">
         <h2 className="font-medium">{E.downloads}</h2>
@@ -260,13 +270,26 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
           variant="destructive"
           className="mt-4"
           disabled={!!busy || pdfBusy}
-          onClick={() => void purge()}
+          onClick={() => setAskDelete(true)}
         >
           {busy === "delete" ? <BusyInline label={E.deleting} /> : E.del}
         </Button>
       </section>
 
       <StepNav caseId={id} back="roadmap" />
+
+      <Dialog open={askDelete} onOpenChange={setAskDelete}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">{E.del}?</DialogTitle>
+            <DialogDescription className="text-sm">{E.delConfirm}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAskDelete(false)}>{T("Keep the case", "কেস রেখে দিন")}</Button>
+            <Button variant="destructive" onClick={() => void purge()}>{T("Delete it", "মুছে ফেলুন")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ReporterDetailsModal
         open={reporterOpen}

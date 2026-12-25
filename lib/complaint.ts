@@ -8,9 +8,7 @@ import { formatDateDisplay } from "./bn-format";
 import { isCalendarDate } from "./text";
 import type { CaseRecord, Lang, LetterTarget, ReporterDetails } from "./types";
 
-export function letterTargets(c: Pick<CaseRecord, "channel">): LetterTarget[] {
-  return c.channel === "daraz" ? ["platform", "dncrp"] : ["dncrp"];
-}
+export { letterTargets } from "./letter-text";
 
 export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: ReporterDetails | undefined = c.reporter): string {
   const T = (en: string, bn: string) => (l === "bn" ? bn : en);
