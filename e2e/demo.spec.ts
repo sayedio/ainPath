@@ -102,6 +102,9 @@ test("own case: shop and payment are asked, and a typed story is never lost", as
   await page.waitForURL(/\/story/);
   const id = page.url().match(/case\/([^/]+)/)![1];
   const story = "I ordered Model A from a page but Model B arrived.";
+  await page.getByRole("textbox").fill("Half a sentence");
+  await page.reload();
+  await expect(page.getByRole("textbox")).toHaveValue("Half a sentence");
   await page.getByRole("textbox").fill(story);
   // Continue without tapping "Read my story"
   await page.getByRole("button", { name: "Continue", exact: true }).click();

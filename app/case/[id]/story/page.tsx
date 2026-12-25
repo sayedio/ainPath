@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
 import { StepNav } from "@/components/case-shell";
@@ -28,6 +28,21 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
   const { busy, run } = useCaseAction(id);
   const [readOnce, setReadOnce] = useState(false);
   const saved = useRef<Promise<boolean>>(Promise.resolve(true));
+
+  // The phone may close or reload the page mid-sentence; keepalive lets this last save finish.
+  const pending = data && story !== null && story !== data.story ? story : null;
+  useEffect(() => {
+    if (pending === null) return;
+    const keep = () =>
+      void fetch(`/api/cases/${id}`, {
+        method: "PATCH",
+        keepalive: true,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ story: pending }),
+      }).catch(() => {});
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, [id, pending]);
 
   if (loading) return <CaseLoading />;
   if (error || !data) return <CaseMissing />;
