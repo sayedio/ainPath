@@ -3,7 +3,9 @@
 import { use, useRef, useState } from "react";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { StepNav } from "@/components/case-shell";
+import { QuestionTitle } from "@/components/question-stage";
+import { QuestionTop } from "@/components/question-top";
+import { ProofChecklist } from "@/components/roadmap/proof-checklist";
 import { PrivacyConsentModal } from "@/components/privacy-consent-modal";
 import { Button } from "@/components/ui/button";
 import { useCase, useCaseAction } from "@/hooks/use-case";
@@ -13,12 +15,14 @@ import { deleteDocument, patchDocument, recordConsent, uploadDocuments } from "@
 import { compressUploadList } from "@/lib/image-compress";
 import type { ProcessingMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FileUp } from "lucide-react";
 
 export default function DocumentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { t, fmt } = useI18n();
+  const { t, T, fmt } = useI18n();
+  const router = useRouter();
   const D = t.docs;
   const { data, setData, loading, error } = useCase(id);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,7 +56,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
       const compressed = await compressUploadList(files);
       const c = await uploadDocuments(id, compressed);
       setData(c);
-      toast.success(t.story.saved);
+      toast.success(T("Added to your proof.", "আপনার প্রমাণে যোগ হয়েছে।"));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (msg.includes("unsupported")) toast.error(D.errType);
@@ -65,35 +69,25 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
     }
   }
 
-  const hasTerms = data.evidence.some((e) => e.kind === "terms");
-  /** Terms are optional; need at least one other case document to continue. */
   const hasCaseEvidence = data.evidence.some((e) => e.kind !== "terms");
-  const canContinue = !needsConsent && hasCaseEvidence;
 
   return (
-    <div>
+    <div className="mx-auto max-w-2xl">
       <PrivacyConsentModal
         open={needsConsent}
         onAccept={async (opts) => {
           try {
             await onConsent(opts);
-            toast.success(t.story.saved);
           } catch {
             toast.error(t.common.error);
             throw new Error("consent-failed");
           }
         }}
       />
-      <h1 className="text-2xl sm:text-3xl">{D.title}</h1>
-      <p className="mt-2 text-muted-foreground">{D.lead}</p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {fmt(D.limits, {
-          files: data.limits.maxFiles,
-          mb: data.limits.maxMb,
-          pages: data.limits.maxPages,
-        })}
-      </p>
-
+      <QuestionTop n={7} onBack={() => router.push(`/case/${id}/story?q=6`)} />
+      <QuestionTitle hint={T("The chat with the seller is the most useful one. Then the order page and the payment message.", "বিক্রেতার সঙ্গে চ্যাট সবচেয়ে কাজের। তারপর অর্ডারের পেজ আর টাকা পাঠানোর মেসেজ।")}>
+        {T("Add your screenshots", "স্ক্রিনশট দিন")}
+      </QuestionTitle>
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -106,7 +100,7 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
           void onFiles(e.dataTransfer.files);
         }}
         className={cn(
-          "mt-8 flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 sm:py-12 text-center transition-colors",
+          "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 sm:py-12 text-center transition-colors",
           drag ? "border-primary bg-primary/5" : "border-border bg-card/50"
         )}
       >
@@ -115,6 +109,8 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
         <Button
           type="button"
           variant={hasCaseEvidence ? "outline" : "default"}
+          size="lg"
+          className="h-14 px-7 text-lg sm:h-14"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
         >
@@ -130,32 +126,42 @@ export default function DocumentsPage({ params }: { params: Promise<{ id: string
         />
       </div>
 
-      {!needsConsent && !hasCaseEvidence && (
-        <p className="mt-4 text-sm text-[color-mix(in_oklch,var(--warn)_80%,var(--foreground))]">{D.needEvidence}</p>
-      )}
-      {!needsConsent && hasCaseEvidence && !hasTerms && (
-        <p className="mt-4 text-sm text-muted-foreground">{D.needTerms}</p>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {fmt(D.limits, { files: data.limits.maxFiles, mb: data.limits.maxMb, pages: data.limits.maxPages })}
+      </p>
+
+      <ProofChecklist data={data} compact />
+
+      {data.evidence.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg">{T("Your files", "আপনার ফাইল")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{T("If a file is in the wrong place, change its type here.", "কোনো ফাইল ভুল জায়গায় গেলে এখানে ধরন বদলে দিন।")}</p>
+          <ul className="mt-4 space-y-3">
+            {data.evidence.map((ev) => (
+              <EvidenceCard
+                key={ev.id}
+                ev={ev}
+                caseId={id}
+                busy={!!action}
+                onKind={(kind) => void run("kind", () => patchDocument(id, { evidenceId: ev.id, kind }))}
+                onRemove={() => void run("remove", () => deleteDocument(id, ev.id))}
+                onSaveText={(page, text) => run("text", () => patchDocument(id, { evidenceId: ev.id, page, text }))}
+              />
+            ))}
+          </ul>
+        </section>
       )}
 
-      {data.evidence.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">{D.none}</p>
-      ) : (
-        <ul className="mt-8 space-y-4">
-          {data.evidence.map((ev) => (
-            <EvidenceCard
-              key={ev.id}
-              ev={ev}
-              caseId={id}
-              busy={!!action}
-              onKind={(kind) => void run("kind", () => patchDocument(id, { evidenceId: ev.id, kind }))}
-              onRemove={() => void run("remove", () => deleteDocument(id, ev.id))}
-              onSaveText={(page, text) => run("text", () => patchDocument(id, { evidenceId: ev.id, page, text }))}
-            />
-          ))}
-        </ul>
-      )}
-
-      <StepNav caseId={id} back="story" next="confirm" nextDisabled={!canContinue} />
+      <Button
+        size="lg"
+        variant={data.evidence.length ? "default" : "outline"}
+        className="mt-8 h-14 w-full text-lg sm:h-14 sm:w-auto sm:px-8"
+        disabled={needsConsent || busy}
+        onClick={() => router.push(`/case/${id}/confirm`)}
+      >
+        {data.evidence.length ? T("Continue", "এগিয়ে যান") : T("I have none now, continue", "এখন নেই, এগিয়ে যাই")}
+      </Button>
+      {!data.evidence.length && <p className="mt-3 text-sm text-muted-foreground">{T("You can add them later. With proof, the advice is better.", "পরেও দিতে পারবেন। প্রমাণ থাকলে পরামর্শ ভালো হয়।")}</p>}
       <BusyOverlay open={busy} title={D.uploading} detail={D.uploadingD} />
     </div>
   );

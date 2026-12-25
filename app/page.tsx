@@ -1,317 +1,126 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { BrandMark } from "@/components/brand";
+import { motion, useReducedMotion } from "motion/react";
+import { Camera, MessageCircle, Signpost } from "lucide-react";
 import { Hero } from "@/components/hero";
-import { Button } from "@/components/ui/button";
+import { OutputPreviews } from "@/components/output-previews";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { Stamp } from "@/components/stamp";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
+
+const wrap = "mx-auto max-w-6xl px-5 sm:px-8 lg:px-10";
+const h2 = "max-w-3xl font-serif text-3xl leading-snug tracking-tight text-balance sm:text-4xl";
 
 export default function HomePage() {
-  const { t, lang } = useI18n();
-  const L = t.landing;
+  const { T, fmt } = useI18n();
   const still = useReducedMotion();
-  const [chat, setChat] = useState<"a" | "b">("a");
+  const steps = [
+    { icon: MessageCircle, t: T("Tell what happened", "ঘটনা বলুন"), d: T("Answer easy questions, one at a time. You can skip what you do not know.", "একটা একটা করে সহজ প্রশ্নের উত্তর দিন। না জানলে বাদ দিন।") },
+    { icon: Camera, t: T("Add proof", "প্রমাণ দিন"), d: T("Screenshots of the order, the chat and the payment from your phone.", "ফোন থেকে অর্ডার, চ্যাট আর টাকা দেওয়ার স্ক্রিনশট।") },
+    { icon: Signpost, t: T("Get your way forward", "সমাধানের পথ নিন"), d: T("What to do first, what to send, and what to do if it does not work.", "আগে কী করবেন, কী পাঠাবেন, আর কাজ না হলে কী করবেন।") },
+  ];
+  const messy = [
+    { t: T("“You said yes!”", "“আপনি তো হ্যাঁ বলেছেন!”"), c: "-rotate-3" },
+    { t: T("Return rejected", "রিটার্ন বাতিল"), c: "ml-10 rotate-2" },
+    { t: T("Which screenshot do I need?", "কোন স্ক্রিনশট লাগবে?"), c: "-ml-1 rotate-1" },
+    { t: T("Where do I complain?", "কোথায় অভিযোগ করব?"), c: "ml-14 -rotate-2" },
+  ];
+  const clear = [
+    T("One thing to do today", "আজ করার মতো একটা কাজ"),
+    T("Your proof in order, and what is missing", "প্রমাণ সাজানো, কী বাকি তা-ও জানা"),
+    T("A message and a complaint, ready to send", "পাঠানোর মতো বার্তা ও অভিযোগ"),
+    T("The next place to go if it fails", "কাজ না হলে এরপর কোথায় যাবেন"),
+  ];
+  const trust = [
+    { t: T("Where the information comes from", "তথ্য কোথা থেকে আসে"), d: T("From your own screenshots, the consumer law of 2009 and published return rules. Each source is listed.", "আপনার স্ক্রিনশট, ২০০৯ সালের ভোক্তা আইন আর প্রকাশিত রিটার্নের নিয়ম থেকে। প্রতিটি উৎস লেখা আছে।"), href: "/about", l: T("See the sources", "উৎসগুলো দেখুন") },
+    { t: T("What happens to your data", "আপনার তথ্যের কী হয়"), d: T("You choose how long we keep it: 1, 7 or 30 days. You can delete it any time. We send nothing to the seller or anyone else for you.", "কত দিন রাখব আপনি ঠিক করবেন: ১, ৭ বা ৩০ দিন। যখন খুশি মুছতে পারবেন। আপনার হয়ে বিক্রেতা বা কাউকে কিছু পাঠাই না।") },
+    { t: T("What we are not", "আমরা যা নই"), d: T("This is information, not a lawyer's advice. We never promise that you will win. If the seller may be right, we say so.", "এটি তথ্য, আইনজীবীর পরামর্শ নয়। জেতার কথা দিই না। বিক্রেতা ঠিক হতে পারে মনে হলে সেটাও বলি।") },
+  ];
 
   return (
     <div className="flex min-h-full flex-col bg-background">
-      <SiteHeader transparent />
-
+      <SiteHeader home />
       <main className="flex-1">
         <Hero />
 
-        {/* Specimen roadmap — one composition: story left, path right */}
-        <section className="relative border-b border-border/50">
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_90%_20%,color-mix(in_oklch,var(--primary)_7%,transparent),transparent)]"
-            aria-hidden
-          />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1fr_1.05fr] lg:gap-20 lg:px-10 lg:py-28">
-            <div>
-              <p className="text-sm font-medium text-primary">{L.specimenTitle}</p>
-              <h2 className="mt-4 font-serif text-3xl leading-snug tracking-tight sm:text-4xl">
-                {L.specimenCase}
-              </h2>
-              <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-                {L.solution.lead}
-              </p>
-              <div className="mt-8 h-px w-20 bg-gradient-to-r from-primary/70 to-transparent" aria-hidden />
-            </div>
-
-            <div>
-              <aside
-                aria-label={L.specimenTitle}
-                className="relative border-l-2 border-primary/30 pl-8 sm:pl-10"
-              >
-                <div className="mb-8 flex items-center justify-between gap-3">
-                  <BrandMark href={null} size="sm" className="!text-foreground" />
-                  <Stamp tone="ok">{lang === "bn" ? "নিশ্চিত" : "Confirmed"}</Stamp>
-                </div>
-                <ol className="relative space-y-0">
-                  {[
-                    { t: L.sp1, d: L.sp1d },
-                    { t: L.sp2, d: L.sp2d },
-                    { t: L.sp3, d: L.sp3d },
-                  ].map((s, i, arr) => (
-                    <div key={s.t} className="relative flex gap-5">
-                      <div className="relative flex w-3.5 shrink-0 flex-col items-center">
-                        <span className="mt-1.5 size-3.5 rounded-full border-2 border-primary bg-background shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_12%,transparent)]" />
-                        {i < arr.length - 1 && (
-                          <motion.span
-                            className="mt-1 min-h-12 w-px flex-1 origin-top metro-line"
-                            initial={still ? false : { scaleY: 0 }}
-                            whileInView={{ scaleY: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.4, delay: i * 0.4, ease: "easeInOut" }}
-                            aria-hidden
-                          />
-                        )}
-                      </div>
-                      <div className={cn("min-w-0 pb-9", i === arr.length - 1 && "pb-0")}>
-                        <p className="font-medium leading-snug text-foreground">{s.t}</p>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.d}</p>
-                      </div>
-                    </div>
-                  ))}
-                </ol>
-              </aside>
-            </div>
-          </div>
-        </section>
-
-        {/* Problem — three questions, editorial */}
-        <section id="problem" className="border-b border-border/50">
-          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-            <div>
-              <h2 className="max-w-3xl font-serif text-3xl leading-snug tracking-tight sm:text-4xl lg:text-[2.65rem]">
-                {L.problem.title}
-              </h2>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-                {L.problem.lead}
-              </p>
-            </div>
-
-            <div className="mt-16 grid gap-0 sm:grid-cols-3">
-              {[
-                { t: L.problem.c1t, q: L.problem.c1q, d: L.problem.c1d },
-                { t: L.problem.c2t, q: L.problem.c2q, d: L.problem.c2d },
-                { t: L.problem.c3t, q: L.problem.c3q, d: L.problem.c3d },
-              ].map((c, i) => (
-                <div
-                  key={c.t}
-                 
-                  className={cn(
-                    "border-t border-border/70 pt-7 sm:border-t-0 sm:border-l sm:border-border/70 sm:pt-0 sm:pl-8",
-                    i === 0 && "sm:border-l-0 sm:pl-0"
-                  )}
-                >
-                  <p className="font-mono text-xs text-primary">{String(i + 1).padStart(2, "0")}</p>
-                  <p className="mt-3 text-sm font-medium text-primary">{c.t}</p>
-                  <p className="mt-4 font-serif text-2xl leading-snug text-foreground">{c.q}</p>
-                  <p className="mt-4 text-base leading-relaxed text-muted-foreground">{c.d}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-14 max-w-2xl border-l-2 border-primary/30 pl-5 text-base leading-relaxed text-muted-foreground">
-              {L.problem.after}
-            </div>
-          </div>
-        </section>
-
-        {/* Solution — two outcomes, no cards */}
-        <section className="border-b border-border/50">
-          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-            <div>
-              <h2 className="max-w-3xl font-serif text-3xl leading-snug tracking-tight sm:text-4xl">
-                {L.solution.title}
-              </h2>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-                {L.solution.lead}
-              </p>
-            </div>
-            <div className="mt-16 grid gap-12 lg:grid-cols-2 lg:gap-16">
-              {[
-                [L.solution.a, L.solution.at, L.solution.ad],
-                [L.solution.b, L.solution.bt, L.solution.bd],
-              ].map(([a, at, ad]) => (
-                <div key={at} className="relative">
-                  <span
-                    className="absolute -left-1 top-0 hidden h-full w-px bg-gradient-to-b from-primary/50 via-border to-transparent lg:block"
-                    aria-hidden
-                  />
-                  <p className="text-sm font-medium text-primary">{a}</p>
-                  <h3 className="mt-3 font-serif text-2xl tracking-tight sm:text-3xl">{at}</h3>
-                  <p className="mt-4 text-base leading-relaxed text-muted-foreground">{ad}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Live demo — interactive proof */}
-        <section id="live" className="relative scroll-mt-16 border-b border-border/50">
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_10%_80%,color-mix(in_oklch,var(--primary)_6%,transparent),transparent)]"
-            aria-hidden
-          />
-          <div className="relative mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-            <div>
-              <h2 className="max-w-3xl font-serif text-3xl leading-snug tracking-tight sm:text-4xl">
-                {L.live.title}
-              </h2>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-                {L.live.lead}
-              </p>
-            </div>
-
-            <div className="mt-14 grid gap-12 lg:grid-cols-2 lg:gap-16">
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-foreground">{L.live.msg}</p>
-                {(
-                  [
-                    ["a", L.live.optA],
-                    ["b", L.live.optB],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={chat === id}
-                    onClick={() => setChat(id)}
-                    className={cn(
-                      "w-full border-l-2 px-5 py-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none text-left text-base leading-relaxed transition-colors",
-                      chat === id
-                        ? "border-primary bg-primary/[0.07] text-foreground"
-                        : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-                <p className="pt-4 text-base text-muted-foreground">
-                  {L.live.reply}:{" "}
-                  <span className="font-medium text-foreground">{L.live.replyText}</span>
-                </p>
-              </div>
-
-              <div>
-                <div className="border border-border/60 bg-background/80 p-8 sm:p-10">
-                  <div className="mb-5 flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium">{L.live.resultTitle}</p>
-                    <Stamp tone={chat === "a" ? "ok" : "review"}>
-                      {chat === "a" ? L.live.tagA : L.live.tagB}
-                    </Stamp>
+        <section id="how" className="scroll-mt-16 border-b border-border/50 bg-card/50">
+          <div className={`${wrap} py-14 sm:py-20`}>
+            <h2 className={h2}>{fmt(T("In {n} steps", "{n} ধাপে"), { n: 3 })}</h2>
+            <ol className="relative mt-10 grid gap-9 md:grid-cols-3 md:gap-8">
+              {/* The line is drawn as you reach it: one step leads to the next. */}
+              <motion.span aria-hidden className="absolute top-7 bottom-10 left-7 w-0.5 origin-top bg-primary/50 md:hidden" initial={still ? false : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.9, ease: "easeInOut" }} />
+              <motion.span aria-hidden className="absolute top-7 right-1/3 left-7 hidden h-0.5 origin-left bg-primary/50 md:block" initial={still ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.6 }} transition={{ duration: 0.9, ease: "easeInOut" }} />
+              {steps.map((s) => (
+                <li key={s.t} className="relative flex gap-5 md:block">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-primary"><s.icon aria-hidden className="size-6" /></span>
+                  <div className="md:mt-5 md:pr-6">
+                    <h3 className="text-xl">{s.t}</h3>
+                    <p className="mt-2 text-base leading-relaxed text-muted-foreground">{s.d}</p>
                   </div>
-                  <AnimatePresence mode="wait">
-                    <motion.p
-                      key={chat}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.28 }}
-                      className="font-serif text-xl leading-relaxed text-foreground/90 sm:text-2xl"
-                    >
-                      {chat === "a" ? L.live.ra : L.live.rb}
-                    </motion.p>
-                  </AnimatePresence>
-                  <p className="mt-6 text-sm text-muted-foreground">{L.live.foot}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How — six steps as a path */}
-        <section id="how" className="border-b border-border/50">
-          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-            <div>
-              <h2 className="font-serif text-3xl tracking-tight sm:text-4xl">{L.how.title}</h2>
-            </div>
-            <ol className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                [L.how.s1, L.how.s1d],
-                [L.how.s2, L.how.s2d],
-                [L.how.s3, L.how.s3d],
-                [L.how.s4, L.how.s4d],
-                [L.how.s5, L.how.s5d],
-                [L.how.s6, L.how.s6d],
-              ].map(([title, d], i) => (
-                <div key={title} className="group">
-                  <span className="font-mono text-sm text-primary transition-colors group-hover:text-primary/80">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <p className="mt-3 text-lg font-medium text-foreground">{title}</p>
-                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">{d}</p>
-                  <span
-                    className="mt-5 block h-px w-10 bg-primary/25 transition-all group-hover:w-16 group-hover:bg-primary/50"
-                    aria-hidden
-                  />
-                </div>
+                </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* Trust */}
-        <section className="border-b border-border/50">
-          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-            <div>
-              <h2 className="max-w-3xl font-serif text-3xl leading-snug tracking-tight sm:text-4xl">
-                {L.trust.title}
-              </h2>
+        <section id="get" className="scroll-mt-16 border-b border-border/50">
+          <div className={`${wrap} py-14 sm:py-20`}>
+            <div className="mb-10 flex flex-wrap items-center gap-x-4 gap-y-3">
+              <h2 className={h2}>{T("What you get", "আপনি যা পাবেন")}</h2>
+              <Stamp>{T("Example", "উদাহরণ")}</Stamp>
             </div>
-            <ul className="mt-14 grid gap-10 sm:grid-cols-2 sm:gap-x-16 sm:gap-y-12">
-              {[
-                [L.trust.t1, L.trust.t1d],
-                [L.trust.t2, L.trust.t2d],
-                [L.trust.t3, L.trust.t3d],
-                [L.trust.t4, L.trust.t4d],
-              ].map(([title, d]) => (
-                <div key={title} className="border-l-2 border-primary/30 pl-5">
-                  <p className="text-lg font-medium">{title}</p>
-                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">{d}</p>
-                </div>
-              ))}
-            </ul>
-            <div className="mt-14 max-w-2xl border border-dashed border-border/80 px-5 py-4 text-sm leading-relaxed text-muted-foreground">
-              {L.trust.limit}
+            <OutputPreviews />
+          </div>
+        </section>
+
+        <section className="border-b border-border/50 bg-card/50">
+          <div className={`${wrap} grid gap-12 py-14 sm:py-20 md:grid-cols-2 md:gap-0`}>
+            <div className="md:pr-14">
+              <h2 className="font-serif text-2xl text-muted-foreground">{T("Before", "আগে")}</h2>
+              <ul className="mt-6 grid justify-items-start gap-3">
+                {messy.map((m) => <li key={m.t} className={`rounded-lg border border-border bg-muted px-4 py-2.5 text-base text-muted-foreground ${m.c}`}>{m.t}</li>)}
+              </ul>
+            </div>
+            <div className="md:border-l md:border-border md:pl-14">
+              <h2 className="font-serif text-2xl text-primary">{T("After", "পরে")}</h2>
+              <ol className="mt-6 grid gap-4">
+                {clear.map((x, i) => (
+                  <li key={x} className="flex items-baseline gap-4 text-lg"><span className="font-serif text-primary">{fmt("{n}", { n: i + 1 })}</span>{x}</li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
 
-        {/* CTA */}
-        <section className="relative overflow-hidden bg-primary text-primary-foreground">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 80% 60% at 100% 50%, color-mix(in oklch, white 25%, transparent), transparent)",
-            }}
-            aria-hidden
-          />
-          <div className="relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-20 sm:flex-row sm:items-center sm:px-8 lg:px-10 lg:py-24">
-            <div className="max-w-xl">
-              <h2 className="font-serif text-3xl tracking-tight sm:text-4xl">{L.ctaBandTitle}</h2>
-              <p className="mt-3 text-lg text-primary-foreground/80">{L.ctaBandSub}</p>
-            </div>
-            <Button
-              nativeButton={false}
-              render={<Link href="/demo" />}
-              variant="secondary"
-              size="lg"
-              className="h-12 bg-background px-7 text-base text-foreground hover:bg-background/90"
-            >
-              {L.ctaDemo}
+        <section className="border-b border-border/50">
+          <div className={`${wrap} py-14 sm:py-20`}>
+            <h2 className={h2}>{T("Why you can trust this", "কেন ভরসা করবেন")}</h2>
+            <dl className="mt-8 max-w-4xl divide-y divide-border">
+              {trust.map((x) => (
+                <div key={x.t} className="grid gap-2 py-6 md:grid-cols-[17rem_1fr] md:gap-12">
+                  <dt className="text-lg font-medium">{x.t}</dt>
+                  <dd className="text-base leading-relaxed text-muted-foreground">
+                    {x.d}
+                    {x.href && <Link href={x.href} className="mt-1 flex min-h-11 w-fit items-center font-medium text-primary underline-offset-4 hover:underline">{x.l}</Link>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="bg-primary text-primary-foreground">
+          <div className={`${wrap} flex flex-col items-start justify-between gap-7 py-14 sm:flex-row sm:items-center sm:py-16`}>
+            <h2 className={h2}>{T("Ready to see what to do?", "কী করবেন, এখনই দেখে নিন")}</h2>
+            <Button nativeButton={false} render={<Link href="/demo?own=1" />} variant="secondary" size="lg" className="h-14 shrink-0 bg-background px-7 text-lg text-foreground hover:bg-background/90 max-sm:w-full sm:h-14">
+              {T("Tell my problem", "আমার সমস্যা বলুন")}
             </Button>
           </div>
         </section>
       </main>
-
       <SiteFooter />
     </div>
   );

@@ -60,7 +60,7 @@ function readClientLang(fallback: Lang): Lang {
 
 export function I18nProvider({
   children,
-  initialLang = "en",
+  initialLang = "bn",
 }: {
   children: ReactNode;
   initialLang?: Lang;

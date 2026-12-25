@@ -3,7 +3,6 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { StepNav } from "@/components/case-shell";
 import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +39,6 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
         <Button render={<Link href={`/case/${id}/confirm`} />} className="mt-6">
           {t.confirm.run}
         </Button>
-        <StepNav caseId={id} back="compare" />
       </div>
     );
   }
@@ -267,7 +265,6 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
         </SheetContent>
       </Sheet>
 
-      <StepNav caseId={id} back="roadmap" next="export" />
     </div>
   );
 }

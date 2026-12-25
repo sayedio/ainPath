@@ -267,7 +267,7 @@ export interface Question {
 }
 
 /** Contact details collected before PDF export for the complaint draft. */
-export type LetterTarget = "platform" | "dncrp";
+export type LetterTarget = "platform" | "dncrp" | "seller";
 
 /** Filled in by the buyer after they submit, so the later deadlines can start. */
 export interface Filing {

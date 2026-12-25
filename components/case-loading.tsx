@@ -20,44 +20,40 @@ const Lines = () => (
 export function CaseLoading() {
   const { t } = useI18n();
   const screen = usePathname().split("/").pop();
+  const box = "rounded-xl border border-border bg-card";
+  const wide = screen === "compare" || screen === "export" || screen === "memo";
   return (
-    <div aria-busy="true" role="status">
+    <div aria-busy="true" role="status" className={wide ? undefined : "mx-auto max-w-2xl"}>
       <span className="sr-only">{t.common.loadingCase}</span>
-      <Skeleton className="h-9 w-2/3 max-w-80" />
-      <Skeleton className="mt-3 h-5 w-full max-w-xl" />
-      <div className="mt-8">
-        {screen === "confirm" ? (
-          <div className="grid gap-3">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:px-6">
-                <div className="flex-1"><Skeleton className="h-4 w-1/2 max-w-48" /><Skeleton className="mt-2 h-5 w-3/4 max-w-72" /></div>
-                <Skeleton className="h-7 w-20" />
+      {screen === "roadmap" ? (
+        <>
+          <div className="rounded-2xl border border-primary/40 p-6 sm:p-8"><Lines /><Skeleton className="mt-6 h-14 w-full sm:w-64" /></div>
+          <Skeleton className="mt-12 h-7 w-24" />
+          <Skeleton className="mt-4 h-20 w-full" />
+          <div className={`${card} mt-12`}>{[0, 1, 2].map((i) => <div key={i} className="py-3"><Skeleton className="h-5 w-2/3" /></div>)}</div>
+        </>
+      ) : (
+        <>
+          {!wide && <><div className="flex h-11 items-center justify-between"><Skeleton className="h-5 w-16" /><Skeleton className="h-5 w-20" /></div><Skeleton className="mt-2 mb-8 h-1.5 w-full" /></>}
+          <Skeleton className="h-9 w-2/3 max-w-80" />
+          <Skeleton className="mt-3 h-5 w-full max-w-xl" />
+          <div className="mt-7">
+            {screen === "confirm" ? (
+              <div className={`${box} divide-y divide-border px-5`}>
+                {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="py-3"><Skeleton className="h-4 w-1/3" /><Skeleton className="mt-2 h-5 w-2/3" /></div>)}
               </div>
-            ))}
+            ) : screen === "compare" ? (
+              <div className="grid gap-4 md:grid-cols-2">{[0, 1].map((i) => <div key={i} className={`${card} min-h-64`}><Lines /><Skeleton className="mt-6 h-20 w-full" /></div>)}</div>
+            ) : screen === "documents" ? (
+              <><Skeleton className="h-44 w-full rounded-xl" /><div className={`${card} mt-8`}>{[0, 1, 2].map((i) => <div key={i} className="py-3"><Skeleton className="h-5 w-2/3" /></div>)}</div></>
+            ) : wide ? (
+              <div className={`${card} min-h-96`}><Lines /><Skeleton className="mt-6 h-64 w-full" /></div>
+            ) : (
+              <div className="grid gap-6">{[0, 1].map((i) => <div key={i}><Skeleton className="h-6 w-32" /><Skeleton className="mt-2 h-14 w-full rounded-lg" /></div>)}</div>
+            )}
           </div>
-        ) : screen === "compare" ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {[0, 1].map((i) => <div key={i} className={`${card} min-h-64`}><Lines /><Skeleton className="mt-6 h-20 w-full" /></div>)}
-          </div>
-        ) : screen === "roadmap" ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className={card}><Lines /></div>)}</div>
-            <div className="mt-10 grid gap-8 border-l-2 border-border pl-6">{[0, 1, 2].map((i) => <div key={i} className={card}><Lines /></div>)}</div>
-          </>
-        ) : screen === "documents" ? (
-          <>
-            <Skeleton className="h-44 w-full rounded-xl" />
-            <div className="mt-8 grid gap-4">{[0, 1, 2].map((i) => <div key={i} className={card}><Lines /></div>)}</div>
-          </>
-        ) : screen === "export" || screen === "memo" ? (
-          <div className={`${card} min-h-96`}><Lines /><Skeleton className="mt-6 h-64 w-full" /></div>
-        ) : (
-          <>
-            <div className="flex gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-11 w-28 rounded-lg" />)}</div>
-            <Skeleton className="mt-8 h-48 w-full rounded-lg" />
-          </>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

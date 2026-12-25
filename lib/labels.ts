@@ -18,7 +18,7 @@ export const FACT_LABEL: Record<string, Bi> = {
 };
 
 export const VALUE_LABEL: Record<string, Bi> = {
-  substitute_approved: { en: "Customer approved a substitute", bn: "ক্রেতা বিকল্প পণ্যে রাজি হয়েছেন" },
+  substitute_approved: { en: "Customer approved a substitute", bn: "ক্রেতা অন্য পণ্যে রাজি হয়েছেন" },
   item_as_described: { en: "Item matches the description", bn: "পণ্য বর্ণনার সঙ্গে মেলে" },
   outside_window: { en: "Return period is over", bn: "রিটার্নের সময় শেষ" },
   other: { en: "Another reason", bn: "অন্য কারণ" },

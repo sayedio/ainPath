@@ -3,7 +3,6 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { StepNav } from "@/components/case-shell";
 import { Stamp } from "@/components/stamp";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { LetterCard } from "@/components/letter-card";
@@ -185,7 +184,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
       </div>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        {T("Approving sends nothing. It only unlocks copying and downloads for you.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু আপনার কপি ও ডাউনলোড চালু হয়।")}
+        {T("Approving sends nothing. It only unlocks your downloads.", "অনুমোদন দিলে কোথাও কিছু জমা পড়ে না। শুধু ডাউনলোড চালু হয়।")}
       </p>
 
       <section className="mt-10">
@@ -276,7 +275,6 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
         </Button>
       </section>
 
-      <StepNav caseId={id} back="roadmap" />
 
       <Dialog open={askDelete} onOpenChange={setAskDelete}>
         <DialogContent className="sm:max-w-md">
