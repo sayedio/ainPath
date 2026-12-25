@@ -285,7 +285,7 @@ export default function ConfirmPage({ params }: { params: Promise<{ id: string }
       {!data.evidence.length && (
         <p className="mt-8 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
           {C.errNeedDocs}{" "}
-          <Link href={`/case/${id}/documents`} className="font-medium text-primary underline underline-offset-4">{t.docs.title}</Link>
+          <Link href={`/case/${id}/documents`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">{t.docs.title}</Link>
         </p>
       )}
 

@@ -29,11 +29,11 @@ Open [localhost:3000](http://localhost:3000). A hosted deployment instead uses `
 
 ## Walkthrough
 
-1. `/demo` → marketplace or Facebook sample (or start empty)
+1. `/demo` → marketplace or Facebook sample (or start your own case: choose the shop and payment first)
 2. Story → Documents → Confirm facts
 3. Run analysis
 4. Compare → Roadmap (try swap chat) → Memo
-5. Export → approve → enter name/mobile → download PDF
+5. Export → read or change the letter → approve → copy it, or enter name/mobile and download the PDF
 
 Or click through the landing CTAs. Dark + English are the defaults; theme and language toggle in the header.
 
@@ -43,11 +43,11 @@ Or click through the landing CTAs. Dark + English are the defaults; theme and la
 |------|----------------|
 | Story | Channel, payment channel, narrative → candidate facts |
 | Documents | PDF / image OCR / text; fix bad OCR; injection text is flagged, not followed |
-| Confirm | Only facts that change the route; confirm / dispute / unreadable |
+| Confirm | Plain-word answers; confirm / dispute / unreadable; one button runs the analysis |
 | Compare | Buyer vs seller positions against evidence |
-| Roadmap | Ordered next steps + separate deadline clocks (not merged into one fake countdown) |
+| Roadmap | Ordered next steps + proof checklist + separate deadline clocks (not merged into one fake countdown) |
 | Memo | Findings with page quotes and authority links |
-| Export | Approve, fill reporter details, download the PDF report (HTML/MD still available) |
+| Export | Read and edit the complaint letter, approve, then copy, share or download the PDF report (HTML/MD still available) |
 
 ## Stack
 

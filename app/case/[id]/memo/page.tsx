@@ -105,13 +105,13 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                   “{f.anchor.quote}”
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {fmt(M.page, { n: f.anchor.page })} · {f.anchor.evidenceId}
+                  {fmt(M.page, { n: f.anchor.page })} · {data.evidence.find((e) => e.id === f.anchor.evidenceId)?.filename}
                 </p>
                 <a
                   href={fileUrl(id, f.anchor.evidenceId)}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 inline-block text-sm text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-4 hover:underline"
                 >
                   {M.open}
                 </a>
@@ -240,7 +240,7 @@ export default function MemoPage({ params }: { params: Promise<{ id: string }> }
                   href={openAuth.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="block text-primary hover:underline"
+                  className="flex min-h-11 items-center break-all text-primary underline-offset-4 hover:underline"
                 >
                   {openAuth.url}
                 </a>

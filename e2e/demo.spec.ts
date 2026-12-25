@@ -119,6 +119,7 @@ test("documents: the PDF preview needs nothing from the internet", async ({ page
   page.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url()); });
   const c = await (await page.request.post("/api/cases", { data: { fixture: "daraz", lang: "en" } })).json();
   await page.goto(`/case/${c.id}/documents`);
+  await page.locator("li").filter({ hasText: "terms_of_sale.pdf" }).getByRole("button", { name: "See the file and the text we read" }).click();
   await expect.poll(() => page.locator("canvas").first().evaluate((el: HTMLCanvasElement) => el.width)).toBeGreaterThan(400);
   expect(outside).toEqual([]);
 });
@@ -138,4 +139,33 @@ test("confirm: answers are plain words, a future date is refused, and an answer 
   await row.getByRole("button", { name: "Confirm", exact: true }).click();
   await page.getByRole("button", { name: "Change: When was it delivered?" }).click();
   await expect(date).toHaveValue(good);
+});
+
+test("export: the letter can be read and changed first, and copying waits for approval", async ({ page }) => {
+  const c = await (await page.request.post("/api/cases", { data: { fixture: "daraz", lang: "en" } })).json();
+  await page.goto(`/case/${c.id}/confirm`);
+  await confirmFacts(page);
+  await page.getByRole("button", { name: /Run the analysis/ }).click();
+  await page.waitForURL(/\/compare/);
+  await page.goto(`/case/${c.id}/export`);
+  const letter = page.getByRole("article", { name: "Letter" });
+  await expect(letter).toContainText("Model B");
+  await expect(page.getByRole("button", { name: "Copy the letter" })).toBeDisabled();
+  await page.getByRole("button", { name: "Change the text" }).click();
+  await page.getByRole("textbox", { name: "Change the letter" }).fill("My own words.");
+  await page.getByRole("button", { name: "Save the letter" }).click();
+  await expect(letter).toHaveText("My own words.");
+  await expect(page.getByText("Changed by you")).toBeVisible();
+  await page.getByRole("button", { name: /I have read this/ }).click();
+  await expect(page.getByRole("button", { name: "Copy the letter" })).toBeEnabled();
+});
+
+test("a lost connection and a missing case say different things", async ({ page }) => {
+  await page.goto("/case/00000000000000000000000000000000/story");
+  await expect(page.getByRole("heading", { name: "Case not found" })).toBeVisible();
+  await page.route("**/api/cases/*", (r) => r.abort());
+  await page.goto("/case/00000000000000000000000000000001/story");
+  await expect(page.getByRole("heading", { name: "Could not open the case" })).toBeVisible();
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
 });
