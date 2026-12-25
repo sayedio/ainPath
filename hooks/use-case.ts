@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { CaseView } from "@/lib/types";
 import { getCase } from "@/lib/client";
+import { lastCase, setLastCase } from "@/lib/last-case";
 import { useI18n } from "@/lib/i18n/context";
 
 /** One copy of each case, shared by every screen, so moving between steps never reloads it. */
@@ -32,9 +33,11 @@ function load(id: string): Promise<CaseView | null> {
   const request = getCase(id)
     .then((c) => {
       put(id, { data: c, error: null });
+      setLastCase(id);
       return c;
     })
     .catch((e: Error & { status?: number }) => {
+      if ((e.status === 404 || e.status === 410) && lastCase() === id) setLastCase(null);
       put(id, { data: cases.get(id)?.data ?? null, error: e.status === 404 || e.status === 410 ? "missing" : "failed" });
       return null;
     })

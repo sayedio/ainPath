@@ -90,3 +90,34 @@ test("both sides: an own case without a chat asks for one and offers no sample s
   await expect(page.getByRole("link", { name: "Add the chat" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try the other chat" })).toHaveCount(0);
 });
+
+test("own case: shop and payment are asked, and a typed story is never lost", async ({ page }) => {
+  await page.goto("/demo?own=1");
+  const start = page.getByRole("main").getByRole("button", { name: "Start a case" });
+  await expect(start).toBeDisabled();
+  await page.getByRole("button", { name: "Facebook shop" }).click();
+  await page.getByRole("button", { name: "bKash" }).click();
+  await start.click();
+  await page.waitForURL(/\/story/);
+  const id = page.url().match(/case\/([^/]+)/)![1];
+  const story = "I ordered Model A from a page but Model B arrived.";
+  await page.getByRole("textbox").fill(story);
+  // Continue without tapping "Read my story"
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.waitForURL(/\/documents/);
+  const saved = await (await page.request.get(`/api/cases/${id}`)).json();
+  expect(saved).toMatchObject({ story, channel: "facebook", paymentChannel: "MFS_BKASH" });
+  expect(saved.facts.find((f: { key: string }) => f.key === "item_received").value).toBe("Model B");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue my case" }).click();
+  await expect(page.getByRole("textbox")).toHaveValue(story);
+});
+
+test("documents: the PDF preview needs nothing from the internet", async ({ page, baseURL }) => {
+  const outside: string[] = [];
+  page.on("request", (r) => { if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url()); });
+  const c = await (await page.request.post("/api/cases", { data: { fixture: "daraz", lang: "en" } })).json();
+  await page.goto(`/case/${c.id}/documents`);
+  await expect.poll(() => page.locator("canvas").first().evaluate((el: HTMLCanvasElement) => el.width)).toBeGreaterThan(400);
+  expect(outside).toEqual([]);
+});

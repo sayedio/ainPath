@@ -267,8 +267,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
       ? { en: "File a complaint with DNCRP", bn: "ডিএনসিআরপি-তে অভিযোগ দাখিল করুন" }
       : { en: "If the marketplace does not resolve it: complain to DNCRP", bn: "মার্কেটপ্লেস সমাধান না করলে: ডিএনসিআরপি-তে অভিযোগ করুন" },
     detail: {
-      en: "Call 16121 or register on the DNCRP complaint portal with a mobile number verified by OTP. Describe the seller and what happened, then attach your evidence. AinPath prepares the draft; you submit it. AinPath never auto-submits.",
-      bn: "১৬১২১-এ ফোন করুন অথবা ওটিপি-যাচাইকৃত মোবাইল নম্বর দিয়ে ডিএনসিআরপি অভিযোগ পোর্টালে নিবন্ধন করুন। বিক্রেতা ও ঘটনা লিখে প্রমাণ সংযুক্ত করুন। খসড়া আইনপথ বানায়; জমা আপনি দেন। আইনপথ কখনো স্বয়ংক্রিয় জমা দেয় না।",
+      en: "File a written complaint on the DNCRP portal. Describe the seller and what happened, then attach your evidence. You can call 16121 for advice. AinPath prepares the draft; you submit it. AinPath never auto-submits.",
+      bn: "ডিএনসিআরপি পোর্টালে লিখিত অভিযোগ দিন। বিক্রেতা ও ঘটনা লিখে প্রমাণ সংযুক্ত করুন। পরামর্শের জন্য ১৬১২১-এ ফোন করতে পারেন। খসড়া আইনপথ বানায়; জমা আপনি দেন। আইনপথ কখনো স্বয়ংক্রিয় জমা দেয় না।",
     },
     where: { label: { en: "DNCRP — dncrp.com", bn: "ডিএনসিআরপি — dncrp.com" }, url: "https://www.dncrp.com/" },
     attach: [ATT.order, ATT.pay, ATT.chat, ATT.delivery],

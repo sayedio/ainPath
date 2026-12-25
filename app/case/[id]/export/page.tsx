@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useCase } from "@/hooks/use-case";
 import { useI18n } from "@/lib/i18n/context";
 import { deleteCase, exportUrl, patchCase } from "@/lib/client";
+import { setLastCase } from "@/lib/last-case";
 import type { ReporterDetails } from "@/lib/types";
 import { toast } from "sonner";
 
@@ -47,6 +48,7 @@ export default function ExportPage({ params }: { params: Promise<{ id: string }>
     setBusy("delete");
     try {
       await deleteCase(id);
+      setLastCase(null);
       toast.success(E.deleted);
       router.push("/");
     } catch {

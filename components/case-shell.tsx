@@ -58,7 +58,7 @@ export function CaseShell({
                 <Moon className="hidden size-3.5 dark:block" />
               </Button>
               <Button type="button" variant="ghost" size="xs" onClick={() => router.push("/")}>
-                {t.common.save}
+                {t.common.saveLeave}
               </Button>
             </div>
           </div>
@@ -131,7 +131,8 @@ export function StepNav({
   next?: string;
   nextLabel?: string;
   nextDisabled?: boolean;
-  onNext?: () => void | Promise<void>;
+  /** return false to stay on this step */
+  onNext?: () => void | boolean | Promise<void | boolean>;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -151,7 +152,7 @@ export function StepNav({
           className="h-11 px-5"
           disabled={nextDisabled}
           onClick={async () => {
-            if (onNext) await onNext();
+            if (onNext && (await onNext()) === false) return;
             if (next) router.push(`/case/${caseId}/${next}`);
           }}
         >

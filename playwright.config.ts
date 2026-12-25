@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 3,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  use: { baseURL, trace: "retain-on-failure", locale: "bn-BD" },
+  use: { baseURL, actionTimeout: 15_000, navigationTimeout: 20_000, trace: "retain-on-failure", locale: "bn-BD" },
   // Uses the Chrome already on the machine, so no browser download is needed.
   projects: [{ name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } }],
   // Tests never touch the hosted database: the server gets its own local file.

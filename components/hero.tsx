@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useI18n } from "@/lib/i18n/context";
+import { ResumeCase } from "@/components/resume-case";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -135,6 +136,7 @@ export function Hero() {
             >
               {L.ctaStart}
             </Button>
+            <ResumeCase />
           </motion.div>
 
           <motion.p
