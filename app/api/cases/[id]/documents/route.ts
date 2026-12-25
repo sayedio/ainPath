@@ -4,6 +4,7 @@ import { HttpError, addEvidence, invalidateAnalysis, limits, removeEvidence, req
 import { saveCase, type PendingFile } from "@/lib/db";
 import { looksLikeInjection } from "@/lib/extract";
 import { runIntake } from "@/lib/pipeline/intake";
+import { rateLimit } from "@/lib/rate-limit";
 import type { EvidenceKind } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -13,6 +14,7 @@ const KINDS = ["terms", "order", "chat", "receipt", "rejection", "delivery", "ot
 
 export async function POST(req: Request, { params }: Ctx) {
   try {
+    rateLimit(req, "upload", 20);
     const c = await requireCase((await params).id);
     requireConsent(c);
     const form = await req.formData();

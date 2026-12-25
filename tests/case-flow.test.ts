@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.stubEnv("AINPATH_SQLITE_PATH", ":memory:");
   vi.stubEnv("GROQ_API_KEY", "");
   vi.stubEnv("AINPATH_DEMO_CLOUD", "");
+  vi.stubEnv("AINPATH_SAVED_AI", "0");
   vi.stubEnv("AINPATH_LOCAL_MODEL", "");
   vi.stubEnv("VERCEL", "");
 });

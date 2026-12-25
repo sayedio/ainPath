@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Lang } from "@/lib/types";
+import { toBnDigits } from "@/lib/bn-format";
 import { DICTS, type Dict } from "./dict";
 
 export const LANG_STORAGE_KEY = "ainpath.lang";
@@ -21,6 +22,8 @@ type I18nCtx = {
   setLang: (l: Lang) => void;
   t: Dict;
   bi: (v: { bn: string; en: string }) => string;
+  /** short bilingual text, written where it is used */
+  T: (en: string, bn: string) => string;
   fmt: (template: string, vars: Record<string, string | number>) => string;
 };
 
@@ -66,11 +69,6 @@ export function I18nProvider({
   const [selectedLang, setLangState] = useState<Lang | null>(null);
   const lang = selectedLang ?? browserLang;
 
-  // Before paint: align with what the head script / localStorage already chose.
-  useLayoutEffect(() => {
-    writeLang(lang);
-  }, [lang]);
-
   // Keep the browser tab title in sync with language.
   useLayoutEffect(() => {
     document.title = DICTS[lang].docTitle;
@@ -88,9 +86,10 @@ export function I18nProvider({
       setLang,
       t,
       bi: (v) => (lang === "bn" ? v.bn : v.en) || v.en || v.bn,
+      T: (en, bn) => (lang === "bn" ? bn : en),
       fmt: (template, vars) =>
         Object.entries(vars).reduce(
-          (s, [k, v]) => s.replaceAll(`{${k}}`, String(v)),
+          (s, [k, v]) => s.replaceAll(`{${k}}`, lang === "bn" && typeof v === "number" ? toBnDigits(v) : String(v)),
           template
         ),
     };

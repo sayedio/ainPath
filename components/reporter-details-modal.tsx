@@ -20,27 +20,35 @@ export function ReporterDetailsModal({
   open,
   initial,
   busy,
+  submitLabel,
+  busyLabel,
   onOpenChange,
   onSubmit,
 }: {
   open: boolean;
   initial?: ReporterDetails | null;
   busy?: boolean;
+  submitLabel?: string;
+  busyLabel?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (details: ReporterDetails) => Promise<void> | void;
 }) {
   if (!open) return null;
-  return <ReporterDetailsForm initial={initial} busy={busy} onOpenChange={onOpenChange} onSubmit={onSubmit} />;
+  return <ReporterDetailsForm initial={initial} busy={busy} submitLabel={submitLabel} busyLabel={busyLabel} onOpenChange={onOpenChange} onSubmit={onSubmit} />;
 }
 
 function ReporterDetailsForm({
   initial,
   busy,
+  submitLabel,
+  busyLabel,
   onOpenChange,
   onSubmit,
 }: {
   initial?: ReporterDetails | null;
   busy?: boolean;
+  submitLabel?: string;
+  busyLabel?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (details: ReporterDetails) => Promise<void> | void;
 }) {
@@ -76,7 +84,7 @@ function ReporterDetailsForm({
       <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle className="font-serif text-xl">{E.reporterTitle}</DialogTitle>
-          <DialogDescription>{E.reporterLead}</DialogDescription>
+          <DialogDescription className="text-sm">{E.reporterLead}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void submit(e)} className="grid gap-3">
@@ -89,7 +97,6 @@ function ReporterDetailsForm({
               autoComplete="name"
               required
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -102,7 +109,6 @@ function ReporterDetailsForm({
               autoComplete="tel"
               required
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -114,7 +120,6 @@ function ReporterDetailsForm({
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -125,7 +130,6 @@ function ReporterDetailsForm({
               onChange={(e) => setAddress(e.target.value)}
               autoComplete="street-address"
               disabled={busy}
-              className="h-10"
             />
           </div>
           <div className="grid gap-1.5">
@@ -135,7 +139,6 @@ function ReporterDetailsForm({
               value={orderRef}
               onChange={(e) => setOrderRef(e.target.value)}
               disabled={busy}
-              className="h-10"
             />
           </div>
 
@@ -146,7 +149,7 @@ function ReporterDetailsForm({
               {t.common.close}
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? <BusyInline label={E.reporterGenerating} /> : E.reporterContinue}
+              {busy ? <BusyInline label={busyLabel ?? E.reporterGenerating} /> : submitLabel ?? E.reporterContinue}
             </Button>
           </DialogFooter>
         </form>

@@ -26,6 +26,7 @@ const fraunces = Fraunces({
 
 const jetbrains = JetBrains_Mono({
   variable: "--font-geist-mono",
+  preload: false, // only small codes use it
   subsets: ["latin"],
   display: "swap",
 });

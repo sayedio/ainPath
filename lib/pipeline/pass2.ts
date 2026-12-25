@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AgentRun, Bi, CaseRecord, Finding, Pass2Verdict } from "../types";
-import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE } from "../llm";
+import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
 import { allAuthorities, getAuthority } from "../db";
 import { applyHierarchyToFinding } from "../engines/hierarchy";
 
@@ -37,10 +37,13 @@ export async function runVerifyPass2(findings: Finding[], c: CaseRecord) {
   });
   let status: AgentRun["status"] = "done";
   let note = "no-grounded-findings";
+  let answered: Answered | undefined;
 
   if (eligible.length && info.enabled) {
     try {
-      const out = await llmJson<unknown>(c, {
+      const out = await llmJson(c, {
+        schema: Pass2Schema,
+        onAnswer: (a) => { answered = a; },
         system: "Independently check each consumer-dispute finding against its supplied source passages and case facts. " +
           UNTRUSTED_NOTE + " Prefer the Bangla source text when present. Check the actual proposition, scope, and exceptions. " +
           " Mark PASS only when the sources support the claim as framed. Use FLAG_MISGROUNDED for unsupported propositions, " +
@@ -49,7 +52,7 @@ export async function runVerifyPass2(findings: Finding[], c: CaseRecord) {
         user: JSON.stringify(payload),
       });
       const eligibleIds = new Set(eligible.map((f) => f.id));
-      for (const check of Pass2Schema.parse(out).checks) {
+      for (const check of out.checks) {
         if (!eligibleIds.delete(check.id)) throw new LLMError("unexpected-verdict-id");
         checks.set(check.id, { verdict: check.verdict, note: { en: check.note_en, bn: check.note_bn } });
       }
@@ -92,7 +95,8 @@ export async function runVerifyPass2(findings: Finding[], c: CaseRecord) {
     return result;
   });
   const run: AgentRun = {
-    agent: "verify_p2", status, model: checks.size ? info.model : "skipped",
+    agent: "verify_p2", status, model: checks.size ? answered?.model ?? info.model : "skipped",
+    savedAt: checks.size ? answered?.savedAt : undefined,
     inputHash: sha(JSON.stringify(payload)), ms: Date.now() - t0, note, at: new Date().toISOString(),
   };
   return { findings: reviewed, run };

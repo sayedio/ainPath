@@ -2,7 +2,9 @@ import { z } from "zod";
 import { ok, fail, type Ctx } from "@/lib/api";
 import { HttpError, invalidateAnalysis, requireCase, requireConsent, toView } from "@/lib/cases";
 import { deleteCase, saveCase } from "@/lib/db";
-import { isCalendarDate } from "@/lib/extract";
+import { todayIso } from "@/lib/engines/deadline";
+import { isValidFactValue } from "@/lib/facts";
+import { isCalendarDate } from "@/lib/text";
 import type { Fact } from "@/lib/types";
 
 const FACT_KEYS = [
@@ -10,10 +12,15 @@ const FACT_KEYS = [
   "rejection_reason", "prior_action", "has_receipt", "chat_context", "delivery_estimate_in_order",
 ] as const;
 
+const PAYMENTS = [
+  "MFS_BKASH", "MFS_NAGAD", "MFS_ROCKET", "CARD_DEBIT_CREDIT", "CASH_ON_DELIVERY", "PLATFORM_WALLET", "UNKNOWN",
+] as const;
+
 const Patch = z.object({
   story: z.string().max(4000).optional(),
   channel: z.enum(["daraz", "facebook", "other"]).optional(),
   lang: z.enum(["bn", "en"]).optional(),
+  paymentChannel: z.enum(PAYMENTS).optional(),
   facts: z
     .array(
       z.object({
@@ -25,6 +32,17 @@ const Patch = z.object({
     )
     .optional(),
   approved: z.boolean().optional(),
+  /** null restores the generated letter */
+  letter: z.object({
+    target: z.enum(["platform", "dncrp"]),
+    lang: z.enum(["bn", "en"]),
+    text: z.string().trim().min(1).max(8000).nullable(),
+  }).optional(),
+  filing: z.object({
+    target: z.enum(["platform", "dncrp"]),
+    date: z.string().nullable(),
+    ref: z.string().trim().max(80).optional(),
+  }).optional(),
   reporter: z
     .object({
       fullName: z.string().trim().min(1).max(120),
@@ -54,7 +72,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const c = await requireCase((await params).id);
     const p = Patch.parse(await req.json());
     if (c.consent?.withdrawnAt || p.approved || p.reporter) requireConsent(c);
-    const analysisInputs = () => JSON.stringify([c.story, c.channel, c.facts]);
+    const analysisInputs = () => JSON.stringify([c.story, c.channel, c.paymentChannel, c.facts]);
     const previous = analysisInputs();
     if ((p.story !== undefined && p.story !== c.story) || p.facts?.some((f) => f.value !== undefined && f.value !== c.facts.find((old) => old.key === f.key)?.value)) {
       c.demoModelEligible = false;
@@ -62,6 +80,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (p.story !== undefined) c.story = p.story;
     if (p.channel) c.channel = p.channel;
     if (p.lang) c.lang = p.lang;
+    if (p.paymentChannel) c.paymentChannel = p.paymentChannel;
+    if (p.facts?.some((u) => u.value !== undefined && !isValidFactValue(u.key, u.value))) throw new HttpError(400, "invalid-fact-value");
     for (const u of p.facts ?? []) {
       let f = c.facts.find((x) => x.key === u.key);
       if (!f) {
@@ -89,12 +109,27 @@ export async function PATCH(req: Request, { params }: Ctx) {
         if (u.status === undefined) f.status = "candidate";
       }
       if (u.status) f.status = u.status;
+      if (!f.value && f.status === "confirmed") f.status = "candidate";
     }
-    if (previous !== analysisInputs()) invalidateAnalysis(c);
+    if (previous !== analysisInputs()) {
+      invalidateAnalysis(c);
+      // An edited letter would still state the old facts.
+      if (p.facts?.some((f) => f.value !== undefined || f.pick)) c.letters = undefined;
+    }
+    if (p.letter) {
+      const key = `${p.letter.target}_${p.letter.lang}` as const;
+      const { [key]: _old, ...others } = c.letters ?? {};
+      void _old;
+      c.letters = p.letter.text === null ? others : { ...others, [key]: p.letter.text };
+    }
+    if (p.filing) {
+      const { target, date, ref } = p.filing;
+      if (date !== null && (!isCalendarDate(date) || date > todayIso())) throw new HttpError(400, "invalid-filing-date");
+      c.filings = [...(c.filings ?? []).filter((f) => f.target !== target), ...(date ? [{ target, date, ...(ref ? { ref } : {}) }] : [])];
+    }
     if (p.approved && !c.analysis) throw new HttpError(409, "analysis-required");
     if (p.approved !== undefined) c.approvedAt = p.approved ? new Date().toISOString() : undefined;
     if (p.reporter) {
-      if (!c.approvedAt || !c.analysis) throw new HttpError(403, "not-approved");
       c.reporter = {
         fullName: p.reporter.fullName,
         mobile: p.reporter.mobile,

@@ -42,7 +42,10 @@ export function formatDateDisplay(iso: string, lang: "bn" | "en"): string {
   return `${toBnDigits(d)} ${BN_MONTHS[mo - 1]} ${toBnDigits(y)}`;
 }
 
+/** "1 day", "2 days" */
+export const enDays = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
 export function formatDaysLeft(n: number, lang: "bn" | "en"): string {
   if (lang === "bn") return `${toBnDigits(Math.abs(n))} দিন ${n < 0 ? "আগে" : "বাকি"}`;
-  return n < 0 ? `${-n} day(s) ago` : `${n} day(s) left`;
+  return n < 0 ? `${enDays(-n)} ago` : `${enDays(n)} left`;
 }

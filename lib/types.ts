@@ -62,7 +62,9 @@ export interface Evidence {
   sha256: string;
   bytes: number;
   pages: EvidencePage[];
-  extraction: "text" | "ocr" | "manual" | "failed";
+  extraction: "text" | "ocr" | "vision" | "manual" | "failed";
+  /** vision model that read the image, and the date if the answer was recorded earlier */
+  readBy?: { model: string; savedAt?: string };
   /** user-corrected text overrides OCR output */
   corrected?: boolean;
   /** suspected prompt injection found in the document text */
@@ -243,6 +245,8 @@ export interface AgentRun {
   ms: number;
   note?: string;
   at: string;
+  /** set when the answer was recorded earlier, for the fictional samples */
+  savedAt?: string;
 }
 
 export interface Analysis {
@@ -263,6 +267,15 @@ export interface Question {
 }
 
 /** Contact details collected before PDF export for the complaint draft. */
+export type LetterTarget = "platform" | "dncrp";
+
+/** Filled in by the buyer after they submit, so the later deadlines can start. */
+export interface Filing {
+  target: LetterTarget;
+  date: string;
+  ref?: string;
+}
+
 export interface ReporterDetails {
   fullName: string;
   mobile: string;
@@ -316,6 +329,9 @@ export interface CaseRecord {
   retentionExpiresAt?: string;
   approvedAt?: string;
   reporter?: ReporterDetails;
+  /** letters edited by the buyer, keyed "platform_bn" etc. */
+  letters?: Partial<Record<`${LetterTarget}_${Lang}`, string>>;
+  filings?: Filing[];
   fixture?: string;
   demoModelEligible?: boolean;
   pipelineCache?: PipelineCache;
@@ -327,5 +343,9 @@ export interface CaseView extends Omit<CaseRecord, "pipelineCache" | "demoModelE
   roadmap: Roadmap;
   authorities: Authority[];
   limits: { maxMb: number; maxPages: number; maxFiles: number };
-  llm: { enabled: boolean; model: string };
+  llm: { enabled: boolean; model: string; mode: "live" | "saved" | "rules" };
+  /** where this deployment keeps case data */
+  storage: "local" | "hosted";
+  /** current letters in both languages: the buyer's edit, or the generated text */
+  drafts: Partial<Record<`${LetterTarget}_${Lang}`, string>>;
 }

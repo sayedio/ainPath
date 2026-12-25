@@ -15,9 +15,12 @@ import {
   purgeExpiredCases,
   type PendingFile,
   saveCase,
+  storageMode,
 } from "./db";
 import { extractImage, extractPdf, extractPlain, looksLikeInjection } from "./extract";
+import { readImage } from "./vision";
 import { sha, llmInfo } from "./llm";
+import { currentLetter, letterTargets } from "./complaint";
 import { buildRoadmap } from "./rules";
 import { buildFixture, fixtureStory, readFixtureFile, type ChatVariant } from "./fixtures";
 import { runIntake } from "./pipeline/intake";
@@ -33,13 +36,17 @@ export function limits() {
   };
 }
 
+const sampleId = (name: string) => "E" + sha("sample:" + name).slice(0, 12);
 export const newId = () => crypto.randomBytes(16).toString("hex");
 
 export function toView(c: CaseRecord): CaseView {
   const { pipelineCache, demoModelEligible, ...view } = c;
   void pipelineCache;
   void demoModelEligible;
-  return { ...view, roadmap: buildRoadmap(c), authorities: allAuthorities(), limits: limits(), llm: llmInfo(c) };
+  return { ...view, roadmap: buildRoadmap(c), authorities: allAuthorities(), limits: limits(), llm: llmInfo(c), storage: storageMode(),
+    drafts: Object.fromEntries(letterTargets(c).flatMap((target) =>
+      (["bn", "en"] as const).map((l) => [`${target}_${l}`, currentLetter(c, l, target)]))),
+  };
 }
 
 export async function requireCase(id: string): Promise<CaseRecord> {
@@ -105,7 +112,7 @@ function sniffMime(buf: Buffer, name: string, declared?: string): string {
 
 export async function addEvidence(
   c: CaseRecord,
-  input: { filename: string; mime?: string; buf: Buffer; kind?: EvidenceKind },
+  input: { filename: string; mime?: string; buf: Buffer; kind?: EvidenceKind; id?: string },
   files: PendingFile[],
 ): Promise<Evidence> {
   const lim = limits();
@@ -117,14 +124,25 @@ export async function addEvidence(
 
   let pages;
   let extraction: Evidence["extraction"] = "text";
+  let readBy: Evidence["readBy"];
+  let kind = input.kind ?? guessKind(name);
   try {
     if (mime === "application/pdf") {
       const r = await extractPdf(input.buf, lim.maxPages);
       pages = r.pages;
       if (pages.every((page) => !page.confidence)) extraction = "failed";
     } else if (mime.startsWith("image/")) {
-      pages = await extractImage(input.buf);
-      extraction = "ocr";
+      const reading = await readImage(c, input.buf, mime);
+      if (reading) {
+        // The model gives no score, so 1 here means "not measured". The UI never shows it as one.
+        pages = [{ page: 1, text: reading.text, confidence: 1 }];
+        extraction = "vision";
+        readBy = { model: reading.model, savedAt: reading.savedAt };
+        if (reading.isChat && !input.kind) kind = "chat";
+      } else {
+        pages = await extractImage(input.buf);
+        extraction = "ocr";
+      }
     } else {
       pages = extractPlain(input.buf.toString("utf8"));
     }
@@ -133,18 +151,20 @@ export async function addEvidence(
     extraction = "failed";
   }
 
-  const id = "E" + newId().slice(0, 12);
+  // Sample files keep the same id in every case, so recorded AI answers still match.
+  const id = input.id ?? "E" + newId().slice(0, 12);
   files.push({ evidenceId: id, filename: name, mime, data: input.buf });
 
   const ev: Evidence = {
     id,
-    kind: input.kind ?? guessKind(name),
+    kind,
     filename: name,
     mime,
     sha256: sha(input.buf),
     bytes: input.buf.length,
     pages,
     extraction,
+    ...(readBy ? { readBy } : {}),
     injectionFlag: pages.some((p) => looksLikeInjection(p.text)),
     createdAt: new Date().toISOString(),
   };
@@ -204,7 +224,7 @@ export async function createCase(opts: {
     c.story = opts.story || fixtureStory(opts.fixture, opts.lang);
     const fx = buildFixture(opts.fixture, opts.variant ?? "address", new Date(now));
     for (const d of fx.docs)
-      await addEvidence(c, { filename: d.name, mime: d.mime, buf: readFixtureFile(d), kind: d.kind }, files);
+      await addEvidence(c, { filename: d.name, mime: d.mime, buf: readFixtureFile(d), kind: d.kind, id: sampleId(d.name) }, files);
   }
   const { facts } = await runIntake(c);
   c.facts = facts;
@@ -221,7 +241,7 @@ export async function swapChat(c: CaseRecord, variant: ChatVariant) {
   const fx = buildFixture(ch, variant, new Date(c.createdAt));
   const d = fx.docs.find((x) => x.kind === "chat")!;
   const files: PendingFile[] = [];
-  await addEvidence(c, { filename: d.name, mime: d.mime, buf: readFixtureFile(d), kind: "chat" }, files);
+  await addEvidence(c, { filename: d.name, mime: d.mime, buf: readFixtureFile(d), kind: "chat", id: sampleId(d.name) }, files);
   invalidateAnalysis(c);
   const f = c.facts.find((x) => x.key === "chat_context");
   if (f) {
