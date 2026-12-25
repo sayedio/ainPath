@@ -1,3 +1,4 @@
+import { lawName } from "./law-text";
 import type { CaseRecord, CaseView, Lang, LetterTarget } from "./types";
 import { currentLetter, letterTargets } from "./complaint";
 import { FACT_LABEL, factDisplay, pick, STATUS_LABEL } from "./labels";
@@ -122,7 +123,7 @@ export function memo(c: CaseRecord, l: Lang, doRedact: boolean): Block[] {
       { t: "h2", s: `${r(pick(f.title, l))} — ${labels[f.status]}` },
       { t: "p", s: r(pick(f.risk, l)) },
       { t: "quote", s: `${T(l, "Page", "পৃষ্ঠা")} ${f.anchor.page} (${f.anchor.evidenceId}) · “${r(f.anchor.quote)}”${f.secondAnchor ? `\n${T(l, "Page", "পৃষ্ঠা")} ${f.secondAnchor.page} (${f.secondAnchor.evidenceId}) · “${r(f.secondAnchor.quote)}”` : ""}` },
-      { t: "p", s: `${T(l, "Authority", "কর্তৃপক্ষ")}: ${auths.map((x) => `${pick(x!.title, l)} (${x!.textKind === "verbatim" ? T(l, "official text", "সরকারি পাঠ") : T(l, "paraphrase — verify", "সারসংক্ষেপ — যাচাই করুন")}) ${x!.url}`).join("; ")}` },
+      { t: "p", s: `${T(l, "Authority", "কর্তৃপক্ষ")}: ${auths.map((x) => `${pick(lawName(x!), l)} (${x!.textKind === "verbatim" ? T(l, "official text", "সরকারি পাঠ") : T(l, "paraphrase — verify", "সারসংক্ষেপ — যাচাই করুন")}) ${x!.url}`).join("; ")}` },
       { t: "quote", s: `“${f.authorityQuote}”` },
       { t: "p", s: `${T(l, "Counterpoint", "পাল্টা যুক্তি")}: ${r(pick(f.counterpoint, l))}` },
       { t: "p", s: `${T(l, "Assumptions", "অনুমান")}: ${r(pick(f.assumptions, l))}` },
@@ -161,7 +162,7 @@ export function memo(c: CaseRecord, l: Lang, doRedact: boolean): Block[] {
     {
       t: "table",
       head: [T(l, "ID", "আইডি"), T(l, "Type", "ধরন"), T(l, "Title", "শিরোনাম"), T(l, "Text", "পাঠ"), T(l, "Checked", "যাচাইয়ের তারিখ"), "URL"],
-      rows: v.authorities.map((x) => [x.id, x.type, pick(x.title, l), x.textKind, x.dateChecked, x.url]),
+      rows: v.authorities.map((x) => [x.id, x.type, pick(lawName(x), l), x.textKind, x.dateChecked, x.url]),
     },
     { t: "h2", s: T(l, "Run record", "চালানোর রেকর্ড") },
     {

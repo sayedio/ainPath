@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import path from "path";
+import { lawName } from "./law-text";
 import type { CaseRecord, Lang, ReporterDetails } from "./types";
 import { toView } from "./cases";
 import { todayIso } from "./rules";
@@ -346,7 +347,7 @@ export async function buildCasePdf(c: CaseRecord, lang: Lang, doRedact: boolean,
       }
       for (const id of f.authorityIds) {
         const a = v.authorities.find((x) => x.id === id);
-        if (a) w.p(`${pick(a.title, lang)}: “${f.authorityQuote}” ${a.url}`, { muted: true, size: 9 });
+        if (a) w.p(`${pick(lawName(a), lang)}: “${f.authorityQuote}” ${a.url}`, { muted: true, size: 9 });
       }
       w.p(`${T(lang, "Check", "যাচাই")}: ${r(pick(f.statusReason, lang))}`, { size: 9, muted: true });
       w.p(`${T(lang, "Other side", "অন্য পক্ষের যুক্তি")}: ${r(pick(f.counterpoint, lang))}`, { size: 9, muted: true });

@@ -12,6 +12,7 @@ import { useCase } from "@/hooks/use-case";
 import { formatDateDisplay, toBnDigits } from "@/lib/bn-format";
 import { fileUrl } from "@/lib/client";
 import { useI18n } from "@/lib/i18n/context";
+import { lawText } from "@/lib/law-text";
 import type { AgentRun, Authority } from "@/lib/types";
 
 const RUNS: Record<AgentRun["agent"], { en: string; bn: string; whatEn: string; whatBn: string }> = {
@@ -57,7 +58,7 @@ export default function FullCasePage({ params }: { params: Promise<{ id: string 
       {list.map((a) => (
         <li key={a.id}>
           <button type="button" onClick={() => setLaw(a)} className="flex min-h-14 w-full flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-sm py-3 text-left hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-            <span className="min-w-0 flex-1 basis-64">{bi(a.title)}</span>
+            <span className="min-w-0 flex-1 basis-64">{lawText(a, lang).title}</span>
             <span className="text-sm text-muted-foreground">{a.textKind === "verbatim" ? T("Official text", "সরকারি পাঠ") : T("Summary, compare with the original", "সারাংশ, মূলের সঙ্গে মেলান")}</span>
           </button>
         </li>
@@ -103,9 +104,10 @@ export default function FullCasePage({ params }: { params: Promise<{ id: string 
                   </figure>
                   <figure className="border-l-2 border-primary pl-5">
                     <figcaption className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{T("The law or rule says", "আইন বা নিয়মে আছে")}{strength && <AuthorityStrengthBadge strength={strength} lang={lang} />}</figcaption>
-                    <blockquote className="mt-2 font-serif text-lg leading-relaxed">“{f.authorityQuote}”</blockquote>
+                    <p className="mt-2 text-lg leading-relaxed">{byId.get(f.authorityIds[0]) && lawText(byId.get(f.authorityIds[0])!, lang).meaning}</p>
+                    <blockquote lang="en" className="mt-2 leading-relaxed text-muted-foreground">“{f.authorityQuote}”</blockquote>
                     {f.authorityIds.map((a) => byId.get(a)).filter((a) => !!a).map((a) => (
-                      <button key={a.id} type="button" onClick={() => setLaw(a)} className="mt-1 flex min-h-11 items-center rounded-sm text-left text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{bi(a.title)}</button>
+                      <button key={a.id} type="button" onClick={() => setLaw(a)} className="mt-1 flex min-h-11 items-center rounded-sm text-left text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{lawText(a, lang).title}</button>
                     ))}
                   </figure>
                 </div>
@@ -170,15 +172,16 @@ export default function FullCasePage({ params }: { params: Promise<{ id: string 
           {law && (
             <>
               <SheetHeader>
-                <SheetTitle className="pr-8 font-serif text-xl leading-snug">{bi(law.title)}</SheetTitle>
-                <SheetDescription>{law.section}</SheetDescription>
+                <SheetTitle className="pr-8 font-serif text-xl leading-snug">{lawText(law, lang).title}</SheetTitle>
+                <SheetDescription>
+                  {law.textKind === "verbatim" ? T("Official text", "সরকারি পাঠ") : T("Our summary. Compare it with the original.", "আমাদের সারাংশ। মূলের সঙ্গে মিলিয়ে নিন।")}{" · "}
+                  {fmt(T("seen on {d}", "{d} তারিখে দেখা"), { d: formatDateDisplay(law.dateChecked, lang) })}
+                </SheetDescription>
               </SheetHeader>
               <div className="grid gap-4 px-4 pb-6">
-                <blockquote className="border-l-2 border-primary pl-4 font-serif text-lg leading-relaxed whitespace-pre-wrap">{lang === "bn" && law.passageBn ? law.passageBn : law.passage}</blockquote>
-                <p className="text-sm text-muted-foreground">
-                  {law.textKind === "verbatim" ? T("Official text", "সরকারি পাঠ") : T("Our summary. Compare it with the original.", "আমাদের সারাংশ। মূলের সঙ্গে মিলিয়ে নিন।")}{" "}
-                  {fmt(T("Checked on {d}.", "{d} তারিখে দেখা।"), { d: formatDateDisplay(law.dateChecked, lang) })}
-                </p>
+                <p className="text-lg leading-relaxed">{lawText(law, lang).meaning}</p>
+                <blockquote lang="en" className="border-l-2 border-primary pl-4 leading-relaxed whitespace-pre-wrap text-muted-foreground">{lawText(law, lang).passage}</blockquote>
+                {lawText(law, lang).needsCheck && <p className="border-l-2 border-warn pl-4">{T("A lawyer should check this one.", "এটি আইনজীবীর দেখা দরকার।")}</p>}
                 <a href={law.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 break-all text-primary underline-offset-4 hover:underline">{T("Open the original", "মূল লেখা খুলুন")}<ExternalLink aria-hidden className="size-4 shrink-0" /></a>
               </div>
             </>

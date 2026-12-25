@@ -3,6 +3,7 @@
 import { Check, ChevronDown, ExternalLink } from "lucide-react";
 import { formatDateDisplay } from "@/lib/bn-format";
 import { useI18n } from "@/lib/i18n/context";
+import { lawText } from "@/lib/law-text";
 import type { CaseView, RouteStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -70,16 +71,17 @@ function Step({ c, s, quiet }: { c: CaseView; s: RouteStep; quiet: boolean }) {
 
 /** The law or rule behind a step, with its link and the day it was checked. */
 export function Sources({ c, ids }: { c: CaseView; ids: string[] }) {
-  const { T, bi, lang, fmt } = useI18n();
+  const { T, lang, fmt } = useI18n();
   const list = ids.map((id) => c.authorities.find((a) => a.id === id)).filter((a) => !!a);
   if (!list.length) return null;
   return (
     <div className="text-sm text-muted-foreground">
       <p>{T("Where this comes from", "কোথা থেকে জানি")}</p>
-      <ul className="mt-1 grid gap-1">
+      <ul className="mt-1 grid gap-3">
         {list.map((a) => (
-          <li key={a.id}>
-            <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-primary">{bi(a.title)}</a>{" "}
+          <li key={a.id} className="max-w-2xl leading-relaxed">
+            <span className="block text-base text-foreground">{lawText(a, lang).meaning}</span>
+            <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-primary">{lawText(a, lang).title}</a>{" "}
             <span>{fmt(T("(checked {d})", "({d} দেখা)"), { d: formatDateDisplay(a.dateChecked, lang) })}</span>
           </li>
         ))}
