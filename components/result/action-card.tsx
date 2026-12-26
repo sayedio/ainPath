@@ -129,7 +129,7 @@ function ReadyLetter({ c, action: a, target }: { c: CaseView; action: NextAction
       </AnimatePresence>
 
       <motion.div
-        className="mt-7 overflow-hidden rounded-xl border border-border bg-card"
+        className="sheet mt-7 overflow-hidden rounded-xl border border-border bg-card"
         initial={still ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15, ease: "easeOut" }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-b border-border px-5 py-2 sm:px-7">

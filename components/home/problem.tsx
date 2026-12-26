@@ -72,7 +72,7 @@ export function Problem() {
                 transition={{ duration: 0.4, delay: 0.25 + i * 0.22, ease: "easeOut" }}
               >
                 <span aria-hidden className={cn("relative z-10 size-4 rounded-full border-[3px] border-background bg-reader sm:absolute sm:left-1/2 sm:-translate-x-1/2", i === 1 ? "sm:top-7" : i === 2 ? "sm:top-0.5" : "sm:-top-2")} />
-                <span className={cn("relative block h-36 overflow-hidden rounded-md border border-black/15 bg-white shadow-sm sm:h-72", b.tilt)}>
+                <span className={cn("relative block h-36 overflow-hidden rounded-md border border-black/15 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2),0_24px_36px_-22px_rgb(0_0_0/0.55)] sm:h-72", b.tilt)}>
                   <Image src={b.src} alt={b.alt} fill sizes="(max-width: 640px) 120px, 340px" className={cn("object-cover", b.at)} />
                 </span>
                 <p className="font-serif text-xl leading-snug sm:mt-6 sm:text-center sm:text-2xl">{b.text}</p>

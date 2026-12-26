@@ -55,7 +55,7 @@ export function PictureStage({ url, alt, lines, reading, marks, thread, later, c
   const pen = boxes.findLast((b) => b);
 
   return (
-    <div ref={frame} className={cn("no-scrollbar relative overflow-y-auto overscroll-contain rounded-xl border border-border bg-muted/50", className)}>
+    <div ref={frame} className={cn("no-scrollbar relative overflow-y-auto overscroll-contain rounded-xl border border-border shadow-[0_20px_40px_-26px_rgb(0_0_0/0.5)] bg-muted/50", className)}>
       <div ref={sheet} className="relative mx-auto w-full max-w-[25rem]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt={alt} loading={later ? "lazy" : undefined} className="block w-full select-none" draggable={false} />
