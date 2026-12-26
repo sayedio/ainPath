@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useI18n } from "@/lib/i18n/context";
+import { ResumeCase } from "@/components/resume-case";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ export function Hero() {
   const reduce = useReducedMotion();
 
   return (
-    <section className="relative isolate -mt-16 h-svh min-h-svh overflow-hidden">
+    <section className="relative isolate -mt-16 min-h-svh overflow-hidden">
       <div className="absolute inset-0 -z-10">
         <motion.div
           className="absolute inset-0 origin-right"
@@ -31,13 +32,15 @@ export function Hero() {
             priority
             sizes="100vw"
             unoptimized
-            className="object-cover object-[78%_42%] sm:object-[70%_40%]"
+            className="object-cover object-[78%_42%] sm:object-[70%_40%] max-sm:!h-[46svh]"
           />
         </motion.div>
 
+        {/* On phones the photo stays above the text, never behind it */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_oklch,var(--background)_35%,transparent),color-mix(in_oklch,var(--background)_60%,transparent)_18svh,var(--background)_40svh)] sm:hidden" aria-hidden />
         {/* Left reading veil — continuous, no mid-band seam */}
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 max-sm:hidden"
           style={{
             background:
               "linear-gradient(105deg, var(--background) 0%, color-mix(in oklch, var(--background) 94%, transparent) 32%, color-mix(in oklch, var(--background) 55%, transparent) 52%, color-mix(in oklch, var(--background) 18%, transparent) 72%, transparent 100%)",
@@ -45,7 +48,7 @@ export function Hero() {
           aria-hidden
         />
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 max-sm:hidden"
           style={{
             background:
               "linear-gradient(to bottom, color-mix(in oklch, var(--background) 45%, transparent) 0%, transparent 16%, transparent 88%, var(--background) 100%)",
@@ -55,9 +58,9 @@ export function Hero() {
       </div>
 
       {/* Copy — left, vertically centered, shared grid with header */}
-      <div className="relative mx-auto flex h-full max-w-6xl items-center px-5 pt-16 sm:px-8 lg:px-10">
+      <div className="relative mx-auto grid min-h-svh max-w-6xl content-center items-center px-5 pt-[24svh] pb-12 sm:px-8 sm:pt-24 lg:px-10">
         <motion.div
-          className="w-full max-w-[36rem] py-10"
+          className="w-full max-w-[36rem]"
           initial={reduce ? false : "hidden"}
           animate="show"
           variants={{
@@ -92,10 +95,10 @@ export function Hero() {
               hidden: { opacity: 0, y: 18 },
               show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
             }}
-            className="mt-8 font-serif text-[1.7rem] leading-[1.25] tracking-tight text-foreground sm:mt-9 sm:text-[2.35rem] sm:leading-[1.22] lg:text-[2.6rem]"
+            className="mt-8 font-serif text-[1.7rem] leading-[1.25] tracking-tight text-foreground sm:mt-9 sm:text-[2.35rem] sm:leading-[1.22]"
           >
             <span className="block sm:whitespace-nowrap">{L.h1a}</span>
-            <span className="mt-1.5 block text-foreground/60 sm:whitespace-nowrap">
+            <span className="mt-1.5 block text-foreground/85 sm:whitespace-nowrap">
               {L.h1b}
             </span>
           </motion.h1>
@@ -105,7 +108,7 @@ export function Hero() {
               hidden: { opacity: 0, y: 14 },
               show: { opacity: 1, y: 0, transition: { duration: 0.55, ease } },
             }}
-            className="mt-6 max-w-[34rem] text-base leading-[1.65] text-foreground/70 sm:text-lg sm:leading-[1.55]"
+            className="mt-6 max-w-[34rem] text-base leading-[1.7] text-foreground/85 sm:text-lg sm:leading-[1.55]"
           >
             <span className="block">{L.suba}</span>
             <span className="block">{L.subb}</span>
@@ -120,21 +123,22 @@ export function Hero() {
           >
             <Button
               nativeButton={false}
-              render={<Link href="/demo" />}
+              render={<Link href="/demo?own=1" />}
               size="lg"
               className="h-12 min-w-[11.5rem] px-6 text-base"
             >
-              {L.ctaDemo}
+              {L.ctaStart}
             </Button>
             <Button
               nativeButton={false}
-              render={<Link href="/demo?own=1" />}
+              render={<Link href="/demo" />}
               variant="outline"
               size="lg"
-              className="h-12 min-w-[11.5rem] border-border/80 bg-background/40 px-6 text-base backdrop-blur-sm"
+              className="h-12 min-w-[11.5rem] border-border/80 bg-background/80 px-6 text-base"
             >
-              {L.ctaStart}
+              {L.ctaDemo}
             </Button>
+            <ResumeCase />
           </motion.div>
 
           <motion.p
@@ -142,10 +146,10 @@ export function Hero() {
               hidden: { opacity: 0 },
               show: { opacity: 1, transition: { duration: 0.5, delay: 0.15 } },
             }}
-            className="mt-8 text-sm text-muted-foreground"
+            className="mt-6 text-sm text-foreground/80"
           >
             {L.trust2}
-            <span className="mx-2 text-border" aria-hidden>
+            <span className="mx-2 text-foreground/50" aria-hidden>
               ·
             </span>
             {L.trust3}

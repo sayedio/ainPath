@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,9 @@ const NAV_LINKS = [
   { href: "/about", key: "sources" as const },
   { href: "/demo", key: "demo" as const },
 ];
+const subscribe = () => () => {};
+const clientMounted = () => true;
+const serverMounted = () => false;
 
 export function SiteHeader({
   className,
@@ -30,17 +33,11 @@ export function SiteHeader({
   const { t, lang, setLang } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [menu, setMenu] = useState({ pathname, open: false });
+  const open = menu.pathname === pathname && menu.open;
+  const setOpen = useCallback((value: boolean) => setMenu({ pathname, open: value }), [pathname]);
+  const mounted = useSyncExternalStore(subscribe, clientMounted, serverMounted);
   const panelId = useId();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +51,7 @@ export function SiteHeader({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   const drawer =
     mounted &&
@@ -133,7 +130,7 @@ export function SiteHeader({
               >
                 <Button
                   nativeButton={false}
-                  render={<Link href="/demo" />}
+                  render={<Link href="/demo?own=1" />}
                   size="lg"
                   className="h-11 w-full"
                   onClick={() => setOpen(false)}
@@ -210,7 +207,7 @@ export function SiteHeader({
           </Button>
           <Button
             nativeButton={false}
-            render={<Link href="/demo" />}
+            render={<Link href="/demo?own=1" />}
             size="sm"
             className="hidden h-9 px-4 sm:inline-flex"
           >

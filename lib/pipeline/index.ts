@@ -5,7 +5,7 @@ import { runIntake } from "./intake";
 import { runResearch, runReview, runVerify, termsHash } from "./findings";
 import { runVerifyPass2 } from "./pass2";
 import { buildPositions, buildRoadmap } from "../rules";
-import { todayIso } from "../engines/deadline";
+import { caseNow, todayIso } from "../engines/deadline";
 import { AUTHORITIES } from "../../corpus/authorities";
 
 export type Emit = (e: { agent: AgentRun["agent"]; status: "running" | "done" | "fallback" | "error"; run?: AgentRun; detail?: string }) => void;
@@ -49,13 +49,13 @@ export async function runPipeline(c: CaseRecord, emit: Emit): Promise<CaseRecord
   start("deadlines");
   const timingFacts = c.facts.filter((f) => ["delivery_date", "delivery_date_alt"].includes(f.key))
     .map(({ key, value, status }) => ({ key, value, status }));
-  const deadlineHash = hash(["deadlines-v2", c.channel, c.paymentChannel, todayIso(now), timingFacts, corpusHash]);
+  const deadlineHash = hash(["deadlines-v3", c.channel, c.paymentChannel, c.filings ?? [], todayIso(caseNow(c, now)), timingFacts, corpusHash]);
   const roadmapHash = hash(["roadmap-v2", deadlineHash, c.facts.map(({ key, status, value }) => [key, status, value])]);
   const oldRoadmap = cache.roadmap;
   const reuseDeadlines = oldRoadmap?.deadlineHash === deadlineHash;
   const reuseRoadmap = oldRoadmap?.hash === roadmapHash;
   const started = Date.now();
-  const roadmap = reuseRoadmap ? oldRoadmap.value : buildRoadmap(c, now, reuseDeadlines ? oldRoadmap.value.clocks : undefined);
+  const roadmap = reuseRoadmap ? oldRoadmap.value : buildRoadmap(c, caseNow(c, now), reuseDeadlines ? oldRoadmap.value.clocks : undefined);
   cache.roadmap = { hash: roadmapHash, deadlineHash, value: roadmap };
   complete({
     agent: "deadlines", status: "done", model: "deadline-engine", inputHash: deadlineHash,

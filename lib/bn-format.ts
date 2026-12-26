@@ -9,6 +9,9 @@ export function fromBnDigits(input: string): string {
   return input.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
 }
 
+/** Page numbers inside a finished Bangla sentence. Other numbers may belong to a product name, so they stay. */
+export const bnPages = (text: string) => text.replace(/(পৃষ্ঠা )(\d+)/g, (_, word: string, n: string) => word + toBnDigits(n));
+
 const BN_MONTHS = [
   "জানুয়ারি",
   "ফেব্রুয়ারি",
@@ -42,7 +45,10 @@ export function formatDateDisplay(iso: string, lang: "bn" | "en"): string {
   return `${toBnDigits(d)} ${BN_MONTHS[mo - 1]} ${toBnDigits(y)}`;
 }
 
+/** "1 day", "2 days" */
+export const enDays = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
 export function formatDaysLeft(n: number, lang: "bn" | "en"): string {
   if (lang === "bn") return `${toBnDigits(Math.abs(n))} দিন ${n < 0 ? "আগে" : "বাকি"}`;
-  return n < 0 ? `${-n} day(s) ago` : `${n} day(s) left`;
+  return n < 0 ? `${enDays(-n)} ago` : `${enDays(n)} left`;
 }

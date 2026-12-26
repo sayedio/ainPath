@@ -1,4 +1,4 @@
-const B = "http://localhost:3000";
+const B = process.env.BASE_URL ?? "http://localhost:3000";
 const j = async (p, o) => {
   const r = await fetch(B + p, o);
   const t = await r.text();

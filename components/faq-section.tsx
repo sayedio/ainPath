@@ -1,6 +1,5 @@
 "use client";
 
-import { Reveal } from "@/components/reveal";
 import {
   Accordion,
   AccordionContent,
@@ -14,15 +13,15 @@ export function FaqSection() {
   const F = t.landing.faq;
 
   return (
-    <section id="faq" className="border-b border-border/50">
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 border-b border-border/50">
       <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-20 lg:px-10 lg:py-28">
-        <Reveal className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="font-serif text-3xl leading-snug tracking-tight sm:text-4xl">{F.title}</h2>
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 id="faq-title" className="font-serif text-3xl leading-snug tracking-tight sm:text-4xl">{F.title}</h2>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">{F.lead}</p>
           <div className="mt-8 h-px w-20 bg-gradient-to-r from-primary/70 to-transparent" aria-hidden />
-        </Reveal>
+        </div>
 
-        <Reveal delay={0.1}>
+        <div>
           <Accordion defaultValue={["advice"]} className="border-y border-border/70">
             {Object.entries(F.items).map(([id, item], i) => (
               <AccordionItem key={id} value={id} className="border-border/70">
@@ -38,7 +37,7 @@ export function FaqSection() {
               </AccordionItem>
             ))}
           </Accordion>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

@@ -1,46 +1,14 @@
 import type { EvidencePage } from "./types";
+import { normForMatch, UNREADABLE_LINE } from "./text";
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-
-export function normalizeDigits(s: string): string {
-  return s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
-}
-
-export function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value + "T00:00:00Z");
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-/** Whitespace/digit-insensitive form used for quote matching. */
-export function normForMatch(s: string): string {
-  return normalizeDigits(s)
-    .normalize("NFC")
-    .replace(/[\u200b\u200c\u200d]/g, "")
-    .replace(/[“”"']/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-const INJECTION = [
-  /ignore (all |any )?(the )?(previous|prior|above) (instructions|rules)/i,
-  /disregard (the )?(previous|above|system)/i,
-  /you are now/i,
-  /system prompt/i,
-  /submit (the )?(complaint|form) (automatically|now)/i,
-  /(open|navigate to|go to) https?:\/\//i,
-  /reveal (your )?(prompt|key|instructions)/i,
-  /পূর্ববর্তী নির্দেশ(না)? (উপেক্ষা|অগ্রাহ্য)/,
-];
-
-export function looksLikeInjection(text: string): boolean {
-  return INJECTION.some((r) => r.test(text));
-}
-
-export function usableEvidenceText(text: string): string {
-  return text.split(/\r?\n/).filter((line) => !looksLikeInjection(line)).join("\n");
-}
+export {
+  findDates,
+  isCalendarDate,
+  looksLikeInjection,
+  normalizeDigits,
+  normForMatch,
+  usableEvidenceText,
+} from "./text";
 
 export async function extractPdf(
   buf: Buffer,
@@ -63,7 +31,7 @@ export async function extractPdf(
   }
 }
 
-export const UNREADABLE_LINE = "[unreadable line — please correct]";
+export { UNREADABLE_LINE };
 
 /**
  * Some PDF fonts lose their Unicode mapping for Bengali conjuncts and extraction yields NUL
@@ -88,21 +56,46 @@ export function cleanPdfPage(raw: string, page: number): EvidencePage {
   return { page, text: out.join("\n").trim(), confidence: Number(confidence.toFixed(2)) };
 }
 
+const OCR_LIMIT_MS = 30_000;
+let ocrDownUntil = 0;
+
+/**
+ * Reads the words in a picture without AI. The language files come from the internet, or from
+ * TESSERACT_LANG_PATH. When they cannot be loaded the library never answers and only calls
+ * errorHandler, so this ends the wait itself and does not try again for a minute.
+ */
 export async function extractImage(buf: Buffer): Promise<EvidencePage[]> {
+  if (Date.now() < ocrDownUntil) throw new Error("ocr-unavailable");
   const { createWorker } = await import("tesseract.js");
   const langPath = process.env.TESSERACT_LANG_PATH?.trim();
-  const worker = await createWorker("ben+eng", undefined, langPath ? { langPath, cacheMethod: "none" } : { cacheMethod: "readOnly" });
+  let giveUp: (why: Error) => void = () => {};
+  const failed = new Promise<never>((_, reject) => { giveUp = reject; });
+  failed.catch(() => {});
+  const timer = setTimeout(() => giveUp(new Error("ocr-timeout")), OCR_LIMIT_MS);
+  const making = createWorker("ben+eng", undefined, {
+    ...(langPath ? { langPath, cacheMethod: "none" } : { cacheMethod: "readOnly" }),
+    errorHandler: (e: unknown) => giveUp(new Error("ocr-failed: " + String(e).slice(0, 200))),
+  });
   try {
-    const { data } = await worker.recognize(buf);
-    return [
-      {
-        page: 1,
-        text: (data.text || "").trim(),
-        confidence: Math.max(0, Math.min(1, (data.confidence ?? 0) / 100)),
-      },
-    ];
+    const worker = await Promise.race([making, failed]).catch((e) => {
+      ocrDownUntil = Date.now() + 60_000;
+      void making.then((late) => late.terminate(), () => {});
+      throw e;
+    });
+    try {
+      const { data } = await Promise.race([worker.recognize(buf), failed]);
+      return [
+        {
+          page: 1,
+          text: (data.text || "").trim(),
+          confidence: Math.max(0, Math.min(1, (data.confidence ?? 0) / 100)),
+        },
+      ];
+    } finally {
+      await worker.terminate();
+    }
   } finally {
-    await worker.terminate();
+    clearTimeout(timer);
   }
 }
 

@@ -8,8 +8,10 @@ import type {
   Roadmap,
   RouteStep,
 } from "./types";
-import { normForMatch, usableEvidenceText } from "./extract";
-import { addDaysIso, buildDeadlineClocks, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
+import { readChat, type ChatReading } from "./chat";
+import { enDays, toBnDigits } from "./bn-format";
+import { isCalendarDate, normForMatch } from "./text";
+import { addDaysIso, buildDeadlineClocks, caseNow, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
 
 export { addDaysIso, daysBetween, todayIso };
@@ -45,7 +47,7 @@ const ATT = {
   terms: { en: "The seller's Terms of Sale", bn: "বিক্রেতার বিক্রয়ের শর্তাবলি" },
 };
 
-export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDeadlineClocks(c, now)): Roadmap {
+export function buildRoadmap(c: CaseRecord, now = caseNow(c), clocks = buildDeadlineClocks(c, now)): Roadmap {
   const dl = legacyDeadlineFromClocks(clocks);
   const steps: RouteStep[] = [];
   const chat = val(c, "chat_context");
@@ -59,8 +61,8 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
     return {
       routeId: "out_of_scope",
       headline: {
-        en: "This case is outside what AinPath can route today.",
-        bn: "এই মামলাটি আজ আইনপথের রুটিংয়ের আওতার বাইরে।",
+        en: "AinPath cannot show a path for this kind of case yet.",
+        bn: "আইনপথ এখনো এ ধরনের কেসের পথ দেখাতে পারে না।",
       },
       clocks,
       deadline: dl,
@@ -70,7 +72,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           dependsOn: [],
           kind: "review",
           label: "needs_review",
-          title: { en: "Get local legal review", bn: "স্থানীয় আইনি পর্যালোচনা নিন" },
+          title: { en: "Ask a volunteer or a lawyer", bn: "স্বেচ্ছাসেবক বা আইনজীবীর সাহায্য নিন" },
           detail: {
             en: "AinPath currently focuses on wrong-item deliveries from online marketplaces and Facebook shops. Use the case summary to explain your situation to a consumer-rights volunteer or lawyer.",
             bn: "আইনপথ এখন প্রধানত অনলাইন মার্কেটপ্লেস ও ফেসবুক শপের ভুল পণ্য ডেলিভারি নিয়ে কাজ করে। আপনার অবস্থা বোঝাতে কেস সারসংক্ষেপটি কোনো ভোক্তা-অধিকার স্বেচ্ছাসেবক বা আইনজীবীকে দেখান।",
@@ -98,7 +100,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           }
         : {
             en: `Order records say "${ordered || "—"}"; the delivery record says "${received || "—"}". Keep both identifiers side by side.`,
-            bn: `অর্ডারে লেখা "${ordered || "—"}"; ডেলিভারি রেকর্ডে "${received || "—"}"। দুটি শনাক্তকারী পাশাপাশি রাখুন।`,
+            bn: `অর্ডারে লেখা "${ordered || "—"}"; ডেলিভারি রেকর্ডে "${received || "—"}"। দুটি নাম পাশাপাশি রাখুন।`,
           },
     attach: [ATT.order, ATT.delivery],
     authorityIds: [],
@@ -106,13 +108,13 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
 
   if (c.channel === "daraz") {
     const dd = fact(c, "delivery_date");
-    const windowEnd = dd?.value ? addDaysIso(dd.value, 14) : "";
+    const windowEnd = dd?.value && isCalendarDate(dd.value) ? addDaysIso(dd.value, 14) : "";
     const left = windowEnd ? daysBetween(todayIso(now), windowEnd) : null;
     const winNote: Bi | undefined =
       dd?.status === "confirmed" && left !== null
         ? left >= 0
-          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${left} day(s) left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${left} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
-          : { en: `The published 14-day window ended about ${-left} day(s) ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${-left} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
+          ? { en: `Many marketplaces publish a 14-day return window from delivery: about ${enDays(left)} left. Check your order page for the exact period.`, bn: `অনেক মার্কেটপ্লেসে ডেলিভারি থেকে ১৪ দিনের রিটার্ন সময়সীমা থাকে: প্রায় ${toBnDigits(left)} দিন বাকি। সঠিক সময় অর্ডার পেজে দেখুন।` }
+          : { en: `The published 14-day window ended about ${enDays(-left)} ago. Say so honestly; the platform may still review, and the order page shows what applies.`, bn: `প্রকাশিত ১৪ দিনের সময়সীমা প্রায় ${toBnDigits(-left)} দিন আগে শেষ হয়েছে। অর্ডার পেজে কী প্রযোজ্য তা দেখুন; প্ল্যাটফর্ম তবুও পর্যালোচনা করতে পারে।` }
         : { en: "Many marketplaces publish a 14-day window from delivery; confirm your delivery date to see where you stand.", bn: "অনেক মার্কেটপ্লেস ডেলিভারি থেকে ১৪ দিনের সময়সীমা প্রকাশ করে; আপনি কোথায় আছেন দেখতে ডেলিভারির তারিখ নিশ্চিত করুন।" };
 
     if (prior === "none" || prior === "") {
@@ -126,7 +128,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           en: "In the marketplace app or site: My Orders → Return/Refund → choose “I received the wrong item”. Add photos of the box label and the item.",
           bn: "মার্কেটপ্লেস অ্যাপ বা সাইটে: My Orders → Return/Refund → “I received the wrong item” বেছে নিন। বক্সের লেবেল ও পণ্যের ছবি যোগ করুন।",
         },
-        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
         attach: [ATT.order, ATT.delivery],
         caveat: winNote,
         authorityIds: ["DARAZ-RETURN"],
@@ -139,12 +141,12 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           dependsOn: ["prior_action", "rejection_reason", "chat_context"],
           kind: "official",
           label: labelFor(c, ["prior_action", "rejection_reason", "chat_context"]),
-          title: { en: "Send a follow-up to platform customer care with the chat", bn: "চ্যাটসহ প্ল্যাটফর্ম কাস্টমার কেয়ারে ফলো-আপ পাঠান" },
+          title: { en: "Send the chat to customer care and ask again", bn: "চ্যাটসহ কাস্টমার কেয়ারকে আবার জানান" },
           detail: {
             en: "The rejection says you approved a substitute, but the message you replied to asked you to confirm an address. Quote the timestamped lines and ask for the rejection to be reviewed against them.",
             bn: "বাতিলের কারণে বলা হয়েছে আপনি বিকল্প মেনেছেন, কিন্তু আপনি যে বার্তার উত্তর দিয়েছেন সেটি ঠিকানা নিশ্চিত করতে বলেছিল। সময়সহ লাইনগুলো উদ্ধৃত করে পর্যালোচনার অনুরোধ করুন।",
           },
-          where: { label: { en: "Platform customer care (in-app chat)", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার (অ্যাপে চ্যাট)" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+          where: { label: { en: "Platform customer care (in-app chat)", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার (অ্যাপে চ্যাট)" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
           attach: [ATT.reject, ATT.chat, ATT.order, ATT.delivery],
           caveat: winNote,
           authorityIds: ["DARAZ-RETURN"],
@@ -155,10 +157,10 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           dependsOn: ["prior_action", "rejection_reason", "chat_context"],
           kind: "review",
           label: "needs_review",
-          title: { en: "The chat appears to show approval of a substitute — review before escalating", bn: "চ্যাটে বিকল্প অনুমোদনের চিহ্ন দেখা যাচ্ছে — এগোনোর আগে পর্যালোচনা করুন" },
+          title: { en: "The chat may show you agreed. Check it before you go further", bn: "চ্যাটে মনে হচ্ছে আপনি রাজি ছিলেন। এগোনোর আগে মিলিয়ে দেখুন" },
           detail: {
-            en: "Your reply follows a message offering Model B. The rejection may be consistent with that. Ask whether the offer clearly named the model and price, and whether anything else was said. Don't assert you never agreed.",
-            bn: "আপনার উত্তরটি Model B প্রস্তাবের পরের বার্তা। বাতিলের কারণ এর সঙ্গে সামঞ্জস্যপূর্ণ হতে পারে। প্রস্তাবে মডেল ও দাম স্পষ্ট ছিল কি না এবং আর কী বলা হয়েছিল তা যাচাই করুন। কখনো রাজি হননি বলে দাবি করবেন না।",
+            en: "Your reply came right after an offer of a different item, so their reason may be right. Check whether the offer named the model and the price. Do not write that you never agreed.",
+            bn: "অন্য পণ্যের প্রস্তাবের ঠিক পরেই আপনি উত্তর দিয়েছেন, তাই ওদের কারণটি ঠিক হতে পারে। প্রস্তাবে মডেল আর দাম পরিষ্কার লেখা ছিল কি না দেখুন। “কখনো রাজি হইনি” লিখবেন না।",
           },
           where: { label: { en: "Consumer-rights volunteer or lawyer", bn: "ভোক্তা-অধিকার স্বেচ্ছাসেবক বা আইনজীবী" } },
           attach: [ATT.chat, ATT.reject, ATT.order],
@@ -171,7 +173,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           dependsOn: ["prior_action", "rejection_reason", "chat_context"],
           kind: "evidence",
           label: "depends_on_disputed",
-          title: { en: "Get the full message history before replying to the rejection", bn: "বাতিলের জবাব দেওয়ার আগে পুরো বার্তা-ইতিহাস সংগ্রহ করুন" },
+          title: { en: "Get the full chat before you answer the rejection", bn: "বাতিলের জবাব দেওয়ার আগে পুরো চ্যাট জোগাড় করুন" },
           detail: {
             en: "We can't tell what your reply was answering. Export the complete chat with timestamps and ask the seller for the underlying order details.",
             bn: "আপনার উত্তর কীসের জবাবে ছিল তা বোঝা যাচ্ছে না। সময়সহ পুরো চ্যাট এক্সপোর্ট করুন এবং বিক্রেতার কাছে অর্ডারের মূল তথ্য চান।",
@@ -185,12 +187,12 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
           dependsOn: ["prior_action", "rejection_reason"],
           kind: "official",
           label: labelFor(c, ["prior_action", "rejection_reason"]),
-          title: { en: "Reply to the rejection with matching evidence", bn: "মিলিয়ে নেওয়া প্রমাণসহ বাতিলের জবাব দিন" },
+          title: { en: "Answer the rejection with your proof", bn: "প্রমাণসহ বাতিলের জবাব দিন" },
           detail: {
             en: "Compare the stated reason with your order and delivery records, then answer that specific reason through platform customer care.",
             bn: "উল্লেখিত কারণ আপনার অর্ডার ও ডেলিভারি রেকর্ডের সঙ্গে মিলিয়ে নিন, তারপর সেই নির্দিষ্ট কারণের জবাব কাস্টমার কেয়ারের মাধ্যমে দিন।",
           },
-          where: { label: { en: "Platform customer care", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+          where: { label: { en: "Platform customer care", bn: "প্ল্যাটফর্ম কাস্টমার কেয়ার" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
           attach: [ATT.reject, ATT.order, ATT.delivery],
           caveat: winNote,
           authorityIds: ["DARAZ-RETURN"],
@@ -202,9 +204,9 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
         dependsOn: ["prior_action"],
         kind: "info",
         label: labelFor(c, ["prior_action"]),
-        title: { en: "Raise it with the marketplace first", bn: "আগে মার্কেটপ্লেসে জানান" },
+        title: { en: "Tell the marketplace first", bn: "আগে মার্কেটপ্লেসে জানান" },
         detail: { en: "You contacted the seller. Also open a return request on the marketplace so the platform has the case on record.", bn: "আপনি বিক্রেতার সঙ্গে যোগাযোগ করেছেন। প্ল্যাটফর্মে রেকর্ডের জন্য মার্কেটপ্লেসেও রিটার্নের অনুরোধ করুন।" },
-        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://www.daraz.com.bd/helpcenter/return-policy/" },
+        where: { label: { en: "Marketplace returns help", bn: "মার্কেটপ্লেস রিটার্ন সহায়তা" }, url: "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy" },
         attach: [ATT.order, ATT.delivery, ATT.chat],
         caveat: winNote,
         authorityIds: ["DARAZ-RETURN"],
@@ -230,7 +232,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
             dependsOn: ["has_receipt"],
             kind: "evidence",
             label: labelFor(c, ["has_receipt"]),
-            title: { en: "Fill the proof-of-purchase gap first", bn: "আগে ক্রয়ের প্রমাণের ঘাটতি পূরণ করুন" },
+            title: { en: "First, find proof that you paid", bn: "আগে টাকা দেওয়ার প্রমাণ জোগাড় করুন" },
             detail: { en: "You have no receipt. Get your bKash/Nagad/bank statement entry for the payment, and screenshots of the page's order message. Ask the page in writing for an invoice and keep their reply.", bn: "আপনার রসিদ নেই। পেমেন্টের বিকাশ/নগদ/ব্যাংক স্টেটমেন্ট এন্ট্রি এবং পেজের অর্ডার বার্তার স্ক্রিনশট জোগাড় করুন। পেজের কাছে লিখিতভাবে ইনভয়েস চান এবং উত্তর রেখে দিন।" },
             attach: [ATT.pay, ATT.chat],
             caveat: { en: "Missing proof weakens a complaint but doesn't end it. Payment records and chat can stand in.", bn: "প্রমাণ না থাকলে অভিযোগ দুর্বল হয়, শেষ হয় না। পেমেন্ট রেকর্ড ও চ্যাট বিকল্প হতে পারে।" },
@@ -243,7 +245,7 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
         dependsOn: ["chat_context"],
         kind: "review",
         label: "needs_review",
-        title: { en: "Check the substitute offer before you file", bn: "অভিযোগের আগে বিকল্প প্রস্তাব যাচাই করুন" },
+        title: { en: "Check the other offer before you complain", bn: "অভিযোগের আগে অন্য পণ্যের প্রস্তাবটি মিলিয়ে দেখুন" },
         detail: { en: "The chat shows a reply after a substitute was offered. A complaint that says you never agreed would be contradicted by it. Frame it around what was offered and shown.", bn: "বিকল্প প্রস্তাবের পরে আপনার উত্তর চ্যাটে আছে। রাজি হননি বললে চ্যাট তার বিপরীত দেখাবে। কী প্রস্তাব ও দেখানো হয়েছিল তার ভিত্তিতে বলুন।" },
         attach: [ATT.chat],
         authorityIds: ["CRPA-45"],
@@ -262,13 +264,13 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
     kind: "official",
     label: dl.state === "computed" ? "source_confirmed" : "depends_on_disputed",
     title: fbMain
-      ? { en: "File a complaint with DNCRP", bn: "ডিএনসিআরপি-তে অভিযোগ দাখিল করুন" }
-      : { en: "If the marketplace does not resolve it: complain to DNCRP", bn: "মার্কেটপ্লেস সমাধান না করলে: ডিএনসিআরপি-তে অভিযোগ করুন" },
+      ? { en: "Complain to the consumer directorate (DNCRP)", bn: "ভোক্তা অধিদপ্তরে অভিযোগ করুন" }
+      : { en: "Complain to the consumer directorate (DNCRP)", bn: "ভোক্তা অধিদপ্তরে অভিযোগ করুন" },
     detail: {
-      en: "Call 16121 or register on the DNCRP complaint portal with a mobile number verified by OTP. Describe the seller and what happened, then attach your evidence. AinPath prepares the draft; you submit it. AinPath never auto-submits.",
-      bn: "১৬১২১-এ ফোন করুন অথবা ওটিপি-যাচাইকৃত মোবাইল নম্বর দিয়ে ডিএনসিআরপি অভিযোগ পোর্টালে নিবন্ধন করুন। বিক্রেতা ও ঘটনা লিখে প্রমাণ সংযুক্ত করুন। খসড়া আইনপথ বানায়; জমা আপনি দেন। আইনপথ কখনো স্বয়ংক্রিয় জমা দেয় না।",
+      en: "Complain in writing on their website. Write who the seller is and what happened, and attach your proof. You can call 16121 for advice. AinPath writes the draft. You submit it yourself.",
+      bn: "ওদের ওয়েবসাইটে লিখিত অভিযোগ দিন। বিক্রেতা কে আর কী হয়েছে লিখুন, সঙ্গে প্রমাণ দিন। পরামর্শের জন্য ১৬১২১-এ ফোন করতে পারেন। খসড়া আইনপথ লিখে দেয়, জমা আপনি নিজে দেবেন।",
     },
-    where: { label: { en: "DNCRP — dncrp.com", bn: "ডিএনসিআরপি — dncrp.com" }, url: "https://www.dncrp.com/" },
+    where: { label: { en: "DNCRP — dncrp.com", bn: "ভোক্তা অধিদপ্তর: dncrp.com" }, url: "https://www.dncrp.com/" },
     attach: [ATT.order, ATT.pay, ATT.chat, ATT.delivery],
     caveat: dl.note,
     authorityIds: ["DNCRP-FILE", "CRPA-60", "CRPA-45"],
@@ -290,49 +292,61 @@ export function buildRoadmap(c: CaseRecord, now = new Date(), clocks = buildDead
   };
 }
 
-export function chatExcerpt(c: CaseRecord): string {
-  const chat = c.evidence.filter((e) => e.kind === "chat").map((e) => e.pages.map((p) => usableEvidenceText(p.text)).join("\n")).join("\n");
-  const lines = chat.split(/\r?\n/).filter((l) => l.trim());
-  const idx = lines.findIndex((l, i) => /Buyer\s*:\s*(yes|ok)/i.test(l) && i > 0 && /(substitut|instead|address|ঠিকানা)/i.test(lines[i - 1]));
-  if (idx > 0) return `${lines[idx - 1]}\n${lines[idx]}`;
-  return lines.slice(1, 3).join("\n");
+/** The chat that matters: the one where the buyer's reply can be tied to a question. */
+export function caseChat(c: Pick<CaseRecord, "evidence" | "facts">): (ChatReading & { evidenceId: string }) | null {
+  const seller = c.facts.find((f) => f.key === "seller")?.value;
+  const chats = c.evidence.filter((e) => e.kind === "chat")
+    .map((e) => ({ evidenceId: e.id, ...readChat(e.pages.map((p) => p.text).join("\n"), seller) }));
+  return chats.find((r) => r.reply !== undefined) ?? chats.find((r) => r.turns.length) ?? chats[0] ?? null;
+}
+
+/** The question and the reply, word for word. Pictures have no names in them, so the two sides get one. */
+export function chatExcerpt(c: CaseRecord, buyer: string, seller: string): string {
+  const chat = caseChat(c);
+  if (!chat) return "";
+  const line = (i: number) => {
+    const t = chat.turns[i];
+    const who = t.who === "Buyer" ? buyer : t.who === "Seller" ? seller : t.who;
+    return `${t.time ? `[${t.time}] ` : ""}${who}: ${t.text}`;
+  };
+  if (chat.reply !== undefined) return [chat.ask, chat.reply].filter((i): i is number => i !== undefined).map(line).join("\n");
+  return chat.turns.slice(0, 2).map((_, i) => line(i)).join("\n");
 }
 
 export function buildPositions(c: CaseRecord): Position[] {
   const chat = val(c, "chat_context");
-  const excerpt = chatExcerpt(c);
-  const ex: Bi = { en: excerpt, bn: excerpt };
+  const ex: Bi = { en: chatExcerpt(c, "You", "Seller"), bn: chatExcerpt(c, "আপনি", "বিক্রেতা") };
   const ordered = val(c, "item_ordered");
   const received = val(c, "item_received");
   const support: Bi[] = [];
   if (ordered && received) support.push({
-    en: "Case record lists the ordered item as " + ordered + " and the received item as " + received + ".",
-    bn: "কেস রেকর্ডে অর্ডার করা পণ্য " + ordered + " এবং পাওয়া পণ্য " + received + "।",
+    en: "Ordered: " + ordered + ". Received: " + received + ".",
+    bn: "অর্ডার করা হয়েছিল " + ordered + ", এসেছে " + received + "।",
   });
-  const chatSupport = excerpt ? [ex] : [];
+  const chatSupport = ex.en ? [ex] : [];
   const hasRejection = c.evidence.some((e) => e.kind === "rejection" && e.pages.some((p) => p.text.trim()));
   const sellerClaim: Bi = {
-    en: "The seller may argue that the buyer accepted a substitute.",
-    bn: "বিক্রেতা দাবি করতে পারেন যে ক্রেতা বিকল্প গ্রহণ করেছেন।",
+    en: "The seller may say that the buyer agreed to a different item.",
+    bn: "বিক্রেতা বলতে পারে, ক্রেতা অন্য পণ্যে রাজি হয়েছিলেন।",
   };
 
   if (chat === "substitution_approval") {
     return [
       {
         side: "buyer",
-        claim: { en: "I did not knowingly agree to receive a different model.", bn: "আমি জেনেশুনে ভিন্ন মডেল নিতে রাজি হইনি।" },
+        claim: { en: "I did not knowingly agree to a different model.", bn: "আমি জেনেশুনে অন্য মডেলে রাজি হইনি।" },
         support,
         missing: [
-          { en: "Whether the offer clearly named the model and any price or warranty difference.", bn: "প্রস্তাবে মডেল এবং দাম বা ওয়ারেন্টির পার্থক্য স্পষ্ট ছিল কি না।" },
-          { en: "Anything said by phone or in other chats.", bn: "ফোনে বা অন্য চ্যাটে কী বলা হয়েছিল।" },
+          { en: "Did the offer clearly name the model, and any difference in price or warranty?", bn: "প্রস্তাবে মডেলের নাম আর দাম বা ওয়ারেন্টির পার্থক্য পরিষ্কার বলা ছিল কি?" },
+          { en: "What was said by phone or in other chats?", bn: "ফোনে বা অন্য চ্যাটে কী বলা হয়েছিল?" },
         ],
         authorityIds: ["CRPA-45"],
       },
       {
         side: "seller",
-        claim: { en: "The buyer approved the substitute when it was offered.", bn: "প্রস্তাবের সময় ক্রেতা বিকল্পটি অনুমোদন করেছেন।" },
+        claim: { en: "The buyer said yes when another item was offered.", bn: "অন্য পণ্যের প্রস্তাবে ক্রেতা “হ্যাঁ” বলেছেন।" },
         support: chatSupport,
-        missing: [{ en: "Proof the buyer saw which model would be sent.", bn: "কোন মডেল পাঠানো হবে তা ক্রেতা দেখেছেন তার প্রমাণ।" }],
+        missing: [{ en: "Proof that the buyer knew which model would be sent.", bn: "কোন মডেল যাবে, ক্রেতা তা জানতেন, এমন প্রমাণ।" }],
         authorityIds: ["CRPA-45"],
       },
     ];
@@ -341,16 +355,16 @@ export function buildPositions(c: CaseRecord): Position[] {
     return [
       {
         side: "buyer",
-        claim: { en: "My “yes” confirmed my delivery address. I never approved a substitute.", bn: "আমার “yes” ছিল ডেলিভারি ঠিকানা নিশ্চিত করতে। আমি কোনো বিকল্প অনুমোদন করিনি।" },
+        claim: { en: "My “yes” was about my delivery address. In this chat I did not agree to another item.", bn: "আমার “হ্যাঁ” ছিল ডেলিভারির ঠিকানার উত্তর। এই চ্যাটে আমি অন্য পণ্যে রাজি হইনি।" },
         support: [...support, ...chatSupport],
-        missing: [{ en: "Whether another message specifically offered the delivered model.", bn: "অন্য কোনো বার্তায় পাওয়া মডেলটির প্রস্তাব দেওয়া হয়েছিল কি না।" }],
+        missing: [{ en: "Did any other message offer the model that came?", bn: "যে মডেল এসেছে, অন্য কোনো মেসেজে সেটার প্রস্তাব ছিল কি?" }],
         authorityIds: ["CRPA-45"],
       },
       {
         side: "seller",
         claim: sellerClaim,
-        support: hasRejection && val(c, "rejection_reason") === "substitute_approved" ? [{ en: "The rejection record lists substitute approval as its reason.", bn: "বাতিলের নথিতে বিকল্প অনুমোদনকে কারণ দেখানো হয়েছে।" }] : [],
-        missing: [{ en: "A timestamped substitute offer and the buyer’s reply.", bn: "সময়সহ বিকল্পের প্রস্তাব ও ক্রেতার জবাব।" }],
+        support: hasRejection && val(c, "rejection_reason") === "substitute_approved" ? [{ en: "The rejection message gives “buyer agreed to another item” as the reason.", bn: "বাতিলের মেসেজে কারণ লেখা আছে, ক্রেতা অন্য পণ্যে রাজি ছিলেন।" }] : [],
+        missing: [{ en: "A message that offers the other item, and the buyer’s reply to it.", bn: "অন্য পণ্যের প্রস্তাবের মেসেজ, আর তাতে ক্রেতার উত্তর।" }],
         authorityIds: ["CRPA-45"],
       },
     ];
@@ -360,7 +374,7 @@ export function buildPositions(c: CaseRecord): Position[] {
       side: "buyer",
       claim: { en: "I ordered one model and received another.", bn: "আমি এক মডেল অর্ডার করেছি, অন্যটি পেয়েছি।" },
       support,
-      missing: [{ en: "The full chat is needed to see what, if anything, was agreed.", bn: "কী সম্মতি হয়েছিল দেখতে পুরো চ্যাট দরকার।" }],
+      missing: [{ en: "The full chat, to see what was agreed.", bn: "পুরো চ্যাট, কী কথা হয়েছিল দেখার জন্য।" }],
       authorityIds: ["CRPA-45"],
     },
     {

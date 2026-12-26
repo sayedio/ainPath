@@ -10,11 +10,11 @@ import type {
   DeadlineClock,
   Fact,
   FactKey,
-  PaymentChannel,
   Roadmap,
 } from "../types";
 
-import { isCalendarDate } from "../extract";
+import { enDays, formatDateDisplay, toBnDigits } from "../bn-format";
+import { isCalendarDate } from "../text";
 
 const bdDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" });
 const DAY = 86400000;
@@ -23,6 +23,10 @@ export const addDaysIso = (iso: string, n: number) =>
 export const daysBetween = (a: string, b: string) =>
   Math.round((new Date(b + "T00:00:00Z").getTime() - new Date(a + "T00:00:00Z").getTime()) / DAY);
 export const todayIso = (now = new Date()) => bdDay.format(now);
+
+/** The sample pictures carry fixed dates. After the day they were made for, the samples stay on that day. */
+const SAMPLE_DAY = new Date("2026-12-26T06:00:00Z");
+export const caseNow = (c: Pick<CaseRecord, "fixture">, now = new Date()) => (c.fixture && now > SAMPLE_DAY ? SAMPLE_DAY : now);
 
 const fact = (c: CaseRecord, k: FactKey): Fact | undefined => c.facts.find((f) => f.key === k);
 
@@ -72,10 +76,10 @@ function computed(
   const remaining: Bi =
     left < 0
       ? {
-          en: `Window ended ${-left} day(s) ago.`,
-          bn: `সময়সীমা ${-left} দিন আগে শেষ হয়েছে।`,
+          en: `Window ended ${enDays(-left)} ago.`,
+          bn: `সময়সীমা ${toBnDigits(-left)} দিন আগে শেষ হয়েছে।`,
         }
-      : { en: `${left} day(s) remaining.`, bn: `${left} দিন বাকি।` };
+      : { en: `${enDays(left)} remaining.`, bn: `${toBnDigits(left)} দিন বাকি।` };
   return {
     clockId,
     name,
@@ -86,8 +90,8 @@ function computed(
     daysRemaining: left,
     status,
     note: {
-      en: `${name.en}: ${windowDays} calendar days from ${trigger.value}. ${remaining.en}${extraNote ? " " + extraNote.en : ""}`,
-      bn: `${name.bn}: ${trigger.value} থেকে ${windowDays} ক্যালেন্ডার দিন। ${remaining.bn}${extraNote ? " " + extraNote.bn : ""}`,
+      en: `${name.en}: ${windowDays} calendar days from ${formatDateDisplay(trigger.value, "en")}. ${remaining.en}${extraNote ? " " + extraNote.en : ""}`,
+      bn: `${name.bn}: ${formatDateDisplay(trigger.value, "bn")} থেকে ${toBnDigits(windowDays)} দিন। ${remaining.bn}${extraNote ? " " + extraNote.bn : ""}`,
     },
   };
 }
@@ -104,17 +108,16 @@ function conflictRefuse(
   alt: Fact
 ): DeadlineClock {
   return refused(clockId, name, authorityId, {
-    en: `Conflicting dates on record (${d.value} vs ${alt.value}). Confirm one trigger on the facts screen before a deadline is shown.`,
-    bn: `রেকর্ডে দুটি তারিখ আছে (${d.value} বনাম ${alt.value})। সময়সীমা দেখানোর আগে একটি ট্রিগার নিশ্চিত করুন।`,
+    en: `Conflicting dates on record (${d.value} and ${alt.value}). Choose one to see the deadline.`,
+    bn: `রেকর্ডে দুটি তারিখ আছে (${d.value} ও ${alt.value})। সময়সীমা দেখতে একটি বেছে নিন।`,
   }, "delivery_date");
 }
 
 /** Build all applicable clocks for a case. */
-export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineClock[] {
+export function buildDeadlineClocks(c: CaseRecord, now = caseNow(c)): DeadlineClock[] {
   const clocks: DeadlineClock[] = [];
   const delivery = fact(c, "delivery_date");
   const alt = fact(c, "delivery_date_alt");
-  const pay = c.paymentChannel ?? "UNKNOWN";
 
   if (c.channel === "other") {
     clocks.push(
@@ -138,8 +141,8 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
           name,
           "DARAZ-RETURN",
           {
-            en: "Delivery date unconfirmed — marketplace 14-day window not calculated.",
-            bn: "ডেলিভারির তারিখ নিশ্চিত নয় — মার্কেটপ্লেসের ১৪ দিনের হিসাব স্থগিত।",
+            en: "Confirm the delivery date to see how many of the 14 days are left.",
+            bn: "১৪ দিনের কত দিন বাকি দেখতে ডেলিভারির তারিখ নিশ্চিত করুন।",
           },
           "delivery_date"
         )
@@ -156,7 +159,7 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
 
   // ——— CRPA_S60_30D ———
   {
-    const name: Bi = { en: "CRPA s.60 complaint (30 days)", bn: "সিআরপিএ ধারা ৬০ অভিযোগ (৩০ দিন)" };
+    const name: Bi = { en: "Consumer complaint, s.60 (30 days)", bn: "ভোক্তা অভিযোগ, ধারা ৬০ (৩০ দিন)" };
     if (alt && delivery?.value && alt.value !== delivery.value && delivery.status !== "confirmed") {
       clocks.push(conflictRefuse("CRPA_S60_30D", name, "CRPA-60", delivery, alt));
     } else if (!triggerOk(delivery, now)) {
@@ -166,8 +169,8 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
           name,
           "CRPA-60",
           {
-            en: "No confirmed cause-of-action date. Confirm delivery (or rejection) date to compute the 30-day statutory window.",
-            bn: "নিশ্চিত কারণ-উদ্ভব তারিখ নেই। ৩০ দিনের আইনি সময়সীমা হিসাব করতে ডেলিভারি (বা বাতিল) তারিখ নিশ্চিত করুন।",
+            en: "Confirm the delivery date to see how many of the 30 days are left.",
+            bn: "৩০ দিনের কত দিন বাকি দেখতে ডেলিভারির তারিখ নিশ্চিত করুন।",
           },
           "delivery_date"
         )
@@ -175,20 +178,27 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
     } else {
       clocks.push(
         computed("CRPA_S60_30D", name, "CRPA-60", delivery, 30, now, {
-          en: "Assumes cause of action arose on delivery; a reviewer should confirm the trigger.",
-          bn: "ধরে নেওয়া হয়েছে ডেলিভারিতে কারণ উদ্ভূত; পর্যালোচক ট্রিগার নিশ্চিত করবেন।",
+          en: "Counted from delivery, the earlier and safer date. A lawyer may count it differently.",
+          bn: "ডেলিভারির দিন থেকে ধরা হয়েছে, এটিই আগের ও নিরাপদ তারিখ। আইনজীবী অন্যভাবে গুনতে পারেন।",
         })
       );
     }
   }
 
-  // ——— CRPA_S61_90D (only after DNCRP filed — we don't track that yet → N/A) ———
-  clocks.push(
-    na("CRPA_S61_90D", { en: "CRPA s.61 magistrate (90 days)", bn: "সিআরপিএ ধারা ৬১ ম্যাজিস্ট্রেট (৯০ দিন)" }, "CRPA-61", {
-      en: "Applies only after a written DNCRP s.60 complaint is filed.",
-      bn: "লিখিত ডিএনসিআরপি ধারা ৬০ অভিযোগ দাখিলের পরেই প্রযোজ্য।",
-    })
-  );
+  // ——— CRPA_S61_90D: starts when the buyer records the complaint they filed ———
+  {
+    const name: Bi = { en: "Case must reach court, s.61 (90 days)", bn: "মামলা আদালতে যাওয়ার সময়, ধারা ৬১ (৯০ দিন)" };
+    const filed = c.filings?.find((f) => f.target === "dncrp");
+    clocks.push(filed && isCalendarDate(filed.date)
+      ? computed("CRPA_S61_90D", name, "CRPA-61", { key: "delivery_date", value: filed.date, status: "confirmed", evidenceIds: [], source: "user" }, 90, now, {
+          en: "Counted from the day you complained. The directorate has to act in this time, so ask for updates.",
+          bn: "অভিযোগের দিন থেকে গোনা। এই সময়ের মধ্যে অধিদপ্তরকে ব্যবস্থা নিতে হয়, তাই খোঁজ রাখুন।",
+        })
+      : na("CRPA_S61_90D", name, "CRPA-61", {
+          en: "Starts after you file a written complaint.",
+          bn: "লিখিত অভিযোগ জমা দেওয়ার পর শুরু হয়।",
+        }));
+  }
 
   // ——— DCOG_COMPLAINT_72H ———
   {
@@ -204,8 +214,8 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
   // ——— DCOG_REFUND_10D ———
   clocks.push(
     na("DCOG_REFUND_10D", { en: "DCOG same-channel refund (10 days)", bn: "ডিসিওজি একই চ্যানেলে ফেরত (১০ দিন)" }, "DCOG-3.5.1", {
-      en: "Guideline. VERIFY clause numbering against Gazette 40432_35501.pdf before relying publicly.",
-      bn: "নির্দেশিকা। প্রকাশ্যে নির্ভরের আগে গেজেট ৪০৪৩২_৩৫৫০১.pdf-এ ধারা নম্বর VERIFY করুন।",
+      en: "Guideline. The clause number still needs a legal reviewer.",
+      bn: "নির্দেশিকা। ধারা নম্বরটি আইনি পর্যালোচকের দেখা বাকি।",
     })
   );
 
@@ -216,66 +226,6 @@ export function buildDeadlineClocks(c: CaseRecord, now = new Date()): DeadlineCl
       bn: "দাখিলের পর প্রশাসনিক লক্ষ্য — আইনি বাধা নয়।",
     })
   );
-
-  // ——— Payment overlays ———
-  if (pay === "CARD_DEBIT_CREDIT") {
-    const name: Bi = { en: "Card chargeback (60–120 days)", bn: "কার্ড চার্জব্যাক (৬০–১২০ দিন)" };
-    if (!triggerOk(delivery, now)) {
-      clocks.push(
-        refused(
-          "CARD_CHARGEBACK",
-          name,
-          "BB-PAYMENT",
-          {
-            en: "Confirm transaction/delivery date; issuing-bank window is typically 60–120 days (VERIFY).",
-            bn: "লেনদেন/ডেলিভারি তারিখ নিশ্চিত করুন; ইস্যুয়িং ব্যাংকের সময়সীমা সাধারণত ৬০–১২০ দিন (VERIFY)।",
-          },
-          "delivery_date"
-        )
-      );
-    } else {
-      // Advisory range: show 60-day early edge as computed advisory
-      const due60 = addDaysIso(delivery.value, 60);
-      const left = daysBetween(todayIso(now), due60);
-      clocks.push({
-        clockId: "CARD_CHARGEBACK",
-        name,
-        authorityId: "BB-PAYMENT",
-        triggerFactKey: "delivery_date",
-        triggerDate: delivery.value,
-        dueDate: due60,
-        daysRemaining: left,
-        status: clockStatus(due60, now),
-        note: {
-          en: `Issuing-bank chargeback window is typically 60–120 days from ${delivery.value}. Confirm with your bank (VERIFY). Early edge shown: ${due60}.`,
-          bn: `${delivery.value} থেকে সাধারণত ৬০–১২০ দিন। আপনার ব্যাংকের সঙ্গে নিশ্চিত করুন (VERIFY)। আগের সীমা: ${due60}।`,
-        },
-      });
-    }
-  }
-
-  if (pay === "MFS_BKASH" || pay === "MFS_NAGAD" || pay === "MFS_ROCKET") {
-    clocks.push({
-      clockId: "BANGLA_QR_45D",
-      name: { en: "MFS / Bangla QR dispute (advisory)", bn: "এমএফএস / বাংলা কিউআর বিরোধ (পরামর্শমূলক)" },
-      authorityId: "BB-PAYMENT",
-      status: "NOT_APPLICABLE",
-      note: {
-        en:
-          pay === "MFS_BKASH"
-            ? "Report TxID to bKash 16247 promptly; escalate unresolved tickets to BB CIPC 16236. Bangla QR merchant path: 45-day NPSB DMS (VERIFY circular)."
-            : pay === "MFS_NAGAD"
-              ? "Report TxID to Nagad 16167; escalate to BB CIPC 16236 if unresolved."
-              : "Report via Rocket support channels; escalate to BB CIPC 16236 if unresolved.",
-        bn:
-          pay === "MFS_BKASH"
-            ? "বিকাশ ১৬২৪৭-এ TxID জানান; অমীমাংসিত টিকিট বিবি সিআইপিসি ১৬২৩৬-এ তুলুন।"
-            : pay === "MFS_NAGAD"
-              ? "নগদ ১৬১৬৭-এ TxID জানান; অমীমাংসিত হলে বিবি সিআইপিসি ১৬২৩৬।"
-              : "রকেট সাপোর্টে জানান; অমীমাংসিত হলে বিবি সিআইপিসি ১৬২৩৬।",
-      },
-    });
-  }
 
   return clocks;
 }
@@ -294,15 +244,3 @@ export function legacyDeadlineFromClocks(clocks: DeadlineClock[]): Roadmap["dead
   if (s60.status === "NOT_APPLICABLE") return { state: "not_applicable", note: s60.note };
   return { state: "computed", date: s60.dueDate, note: s60.note };
 }
-
-export function paymentNeedsOverlay(pay: PaymentChannel): boolean {
-  return pay !== "UNKNOWN" && pay !== "CASH_ON_DELIVERY";
-}
-
-/** Exported for tests — hours helper unused for calendar clocks. */
-export function hoursBetween(aIso: string, bIso: string): number {
-  return (new Date(bIso).getTime() - new Date(aIso).getTime()) / 3600000;
-}
-
-// silence unused FactKey import warning if tree-shaken oddly
-export type _FactKey = FactKey;

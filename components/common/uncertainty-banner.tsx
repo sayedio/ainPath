@@ -13,16 +13,16 @@ export type UncertaintyKind =
 
 const COPY: Record<UncertaintyKind, { en: string; bn: string }> = {
   conflicting_dates: {
-    en: "Conflicting dates are on record. Deadlines stay refused until you confirm one trigger on the facts screen.",
-    bn: "রেকর্ডে দ্বন্দ্বমূলক তারিখ আছে। একটি ট্রিগার নিশ্চিত না করা পর্যন্ত সময়সীমা স্থগিত।",
+    en: "A date is not confirmed yet, or two dates conflict. Confirm it under “Confirm facts” to see the deadline.",
+    bn: "একটি তারিখ এখনো নিশ্চিত নয়, অথবা দুটি তারিখ মিলছে না। সময়সীমা দেখতে “তথ্য নিশ্চিত” ধাপে সেটি ঠিক করুন।",
   },
   missing_proof: {
-    en: "Required proof is missing (e.g. receipt/TrxID). This step cannot be marked source-confirmed yet.",
-    bn: "প্রয়োজনীয় প্রমাণ নেই (যেমন রসিদ/TxID)। এই ধাপ এখনো source-confirmed নয়।",
+    en: "No receipt or transaction ID yet. The steps that need one say so.",
+    bn: "রসিদ বা TrxID এখনো নেই। যে ধাপে লাগবে, সেখানে লেখা আছে।",
   },
   weak_support: {
-    en: "Pass 2 or hierarchy checks flagged weak legal support. See Unresolved items in the memo — nothing is hidden.",
-    bn: "পাস ২ বা অনুক্রম দুর্বল আইনি ভিত্তি চিহ্নিত করেছে। স্মারকের অমীমাংসিত অংশে দেখুন — কিছু লুকানো নেই।",
+    en: "The second check found weak legal support for some points below. They are marked, nothing is hidden.",
+    bn: "দ্বিতীয় যাচাইয়ে নিচের কিছু কথার আইনি ভিত্তি দুর্বল পাওয়া গেছে। সেগুলো চিহ্ন দেওয়া আছে, কিছু লুকানো নেই।",
   },
   stale_policy: {
     en: "An official link was flagged stale/unreachable. Showing the pinned snapshot — VERIFY live portal before filing.",

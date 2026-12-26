@@ -32,7 +32,7 @@ export function BrandMark({
 
   if (href === null) return <span className={classNames}>{label}</span>;
   return (
-    <Link href={href} className={cn(classNames, "hover:opacity-90")}>
+    <Link href={href} className={cn(classNames, "relative rounded-sm after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}>
       {label}
     </Link>
   );

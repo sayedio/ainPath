@@ -2,6 +2,16 @@
 
 import { useI18n } from "@/lib/i18n/context";
 
+const STAGE: Record<string, { en: string; bn: string }> = {
+  intake: { en: "Facts", bn: "তথ্য" },
+  research: { en: "Seller's terms", bn: "বিক্রেতার শর্ত" },
+  verify: { en: "Quote check", bn: "উদ্ধৃতি যাচাই" },
+  review: { en: "AI review", bn: "AI পর্যালোচনা" },
+  verify_p2: { en: "Second check", bn: "দ্বিতীয় যাচাই" },
+  deadlines: { en: "Deadlines", bn: "সময়সীমা" },
+  routes: { en: "Next steps", bn: "পরের ধাপ" },
+};
+
 export function DiffHighlighter({
   reusedStages,
   recomputedStages,
@@ -11,38 +21,33 @@ export function DiffHighlighter({
   recomputedStages: string[];
   changes: { before?: string; after?: string; type: string }[];
 }) {
-  const { t } = useI18n();
+  const { t, T, bi } = useI18n();
+  const names = (stages: string[]) => stages.map((s) => (STAGE[s] ? bi(STAGE[s]) : s)).join(", ");
   return (
-    <div className="mt-4 space-y-3 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4 text-sm">
+    <div className="mt-4 space-y-3 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4 text-sm" role="status">
       <p className="font-medium">{t.roadmap.diffBanner}</p>
-      <div className="flex flex-wrap gap-2 text-xs">
-        {reusedStages.map((s) => (
-          <span key={s} className="rounded-md border border-border bg-background px-2 py-1">
-            ✓ {s}
-          </span>
-        ))}
-        {recomputedStages.map((s) => (
-          <span key={s} className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1">
-            ↻ {s}
-          </span>
-        ))}
-      </div>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {changes.map((c, i) => (
-          <li key={i} className="text-xs">
+          <li key={i} className="space-y-1">
             {c.before ? (
-              <p className="border-l-4 border-rose-500 bg-rose-50 px-2 py-1 line-through dark:bg-rose-950/30">
+              <p className="border-l-4 border-[var(--risk)] bg-[color-mix(in_oklch,var(--risk)_8%,transparent)] px-3 py-2 text-muted-foreground line-through">
+                <span className="sr-only">{T("Before: ", "আগে: ")}</span>
                 {c.before}
               </p>
             ) : null}
             {c.after ? (
-              <p className="border-l-4 border-emerald-600 bg-emerald-50 px-2 py-1 dark:bg-emerald-950/30">
+              <p className="border-l-4 border-[var(--ok)] bg-[color-mix(in_oklch,var(--ok)_10%,transparent)] px-3 py-2">
+                <span className="sr-only">{T("Now: ", "এখন: ")}</span>
                 {c.after}
               </p>
             ) : null}
           </li>
         ))}
       </ul>
+      <div className="space-y-0.5 text-sm text-muted-foreground">
+        {recomputedStages.length > 0 && <p>{T("Worked out again:", "আবার হিসাব হয়েছে:")} <span className="font-medium text-foreground">{names(recomputedStages)}</span></p>}
+        {reusedStages.length > 0 && <p>{T("Not affected:", "বদলায়নি:")} {names(reusedStages)}</p>}
+      </div>
     </div>
   );
 }

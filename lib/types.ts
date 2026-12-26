@@ -54,6 +54,16 @@ export interface EvidencePage {
   confidence: number;
 }
 
+/** One chat bubble or text row on a picture, with its place as fractions of the width and height. */
+export interface EvidenceLine {
+  /** L and R are chat bubbles by side, T is any other text */
+  side: "L" | "R" | "T";
+  text: string;
+  box?: [number, number, number, number];
+  /** shop: the name in a chat header. item: a product the model saw, in its own words */
+  role?: "shop" | "item";
+}
+
 export interface Evidence {
   id: string;
   kind: EvidenceKind;
@@ -62,7 +72,14 @@ export interface Evidence {
   sha256: string;
   bytes: number;
   pages: EvidencePage[];
-  extraction: "text" | "ocr" | "manual" | "failed";
+  extraction: "text" | "ocr" | "vision" | "manual" | "failed";
+  /** vision model that read the image, and the date if the answer was recorded earlier */
+  readBy?: { model: string; savedAt?: string };
+  /** what the vision model read, line by line, so every fact can point at its place on the picture */
+  lines?: EvidenceLine[];
+  size?: { w: number; h: number };
+  /** the app or site the model recognised, such as Messenger or Daraz */
+  app?: string;
   /** user-corrected text overrides OCR output */
   corrected?: boolean;
   /** suspected prompt injection found in the document text */
@@ -243,6 +260,8 @@ export interface AgentRun {
   ms: number;
   note?: string;
   at: string;
+  /** set when the answer was recorded earlier, for the fictional samples */
+  savedAt?: string;
 }
 
 export interface Analysis {
@@ -263,6 +282,15 @@ export interface Question {
 }
 
 /** Contact details collected before PDF export for the complaint draft. */
+export type LetterTarget = "platform" | "dncrp" | "seller";
+
+/** Filled in by the buyer after they submit, so the later deadlines can start. */
+export interface Filing {
+  target: LetterTarget;
+  date: string;
+  ref?: string;
+}
+
 export interface ReporterDetails {
   fullName: string;
   mobile: string;
@@ -316,6 +344,11 @@ export interface CaseRecord {
   retentionExpiresAt?: string;
   approvedAt?: string;
   reporter?: ReporterDetails;
+  /** letters edited by the buyer, keyed "platform_bn" etc. */
+  letters?: Partial<Record<`${LetterTarget}_${Lang}`, string>>;
+  filings?: Filing[];
+  /** questions the buyer answered or skipped, so they are not asked again */
+  answered?: string[];
   fixture?: string;
   demoModelEligible?: boolean;
   pipelineCache?: PipelineCache;
@@ -327,5 +360,13 @@ export interface CaseView extends Omit<CaseRecord, "pipelineCache" | "demoModelE
   roadmap: Roadmap;
   authorities: Authority[];
   limits: { maxMb: number; maxPages: number; maxFiles: number };
-  llm: { enabled: boolean; model: string };
+  llm: { enabled: boolean; model: string; mode: "live" | "saved" | "rules" };
+  /** can this server read pictures and voice with AI, and did the buyer allow it for this case */
+  ai: { available: boolean; allowed: boolean };
+  /** the day deadlines are counted from: today, or the fixed day of the samples */
+  today: string;
+  /** where this deployment keeps case data */
+  storage: "local" | "hosted";
+  /** current letters in both languages: the buyer's edit, or the generated text */
+  drafts: Partial<Record<`${LetterTarget}_${Lang}`, string>>;
 }

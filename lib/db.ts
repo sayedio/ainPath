@@ -85,6 +85,8 @@ async function ensureSchema() {
   await g.__ainpathReady;
 }
 
+export const storageMode = (): "local" | "hosted" => (process.env.AINPATH_SQLITE_PATH?.trim() ? "local" : "hosted");
+
 export async function purgeExpiredCases(now = new Date()): Promise<number> {
   const cutoff = now.toISOString();
   const local = localDb();

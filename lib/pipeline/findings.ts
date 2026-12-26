@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Authority, Bi, CaseRecord, Evidence, Finding, AgentRun } from "../types";
-import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE } from "../llm";
-import { normForMatch, usableEvidenceText } from "../extract";
+import { llmInfo, llmJson, LLMError, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
+import { normForMatch, usableEvidenceText } from "../text";
 import { allAuthorities, getAuthority, searchAuthorities } from "../db";
 
 export interface TermPage {
@@ -57,7 +57,7 @@ const TEMPLATES: Template[] = [
     category: "DELIVERY_UNCLEAR",
     authorityId: "DCOG-3.1.2",
     authorityQuote: "state their terms clearly to the buyer, including delivery terms and timeframes",
-    title: { en: "Delivery timeline is unclear", bn: "ডেলিভারির সময়সীমা স্পষ্ট নয়" },
+    title: { en: "It does not say when the item arrives", bn: "কবে পৌঁছাবে, লেখা নেই" },
     risk: (a, b) => ({
       en: `Page ${a.page} promises dispatch within a set time, but ${b ? `page ${b.page}` : "the delivery clause"} gives no time for arrival. A buyer cannot tell when to expect the goods.`,
       bn: `পৃষ্ঠা ${a.page}-এ নির্দিষ্ট সময়ে প্রেরণের কথা আছে, কিন্তু ${b ? `পৃষ্ঠা ${b.page}-এ` : "ডেলিভারি ধারায়"} পৌঁছানোর কোনো সময় নেই। ক্রেতা বুঝতে পারেন না কখন পণ্য পাবেন।`,
@@ -80,7 +80,7 @@ const TEMPLATES: Template[] = [
     category: "PRIVACY_CONSENT",
     authorityId: "DCOG-3.1.7",
     authorityQuote: "must obtain prior permission and must state why the information is collected",
-    title: { en: "Marketing reuse of contact details is unclear", bn: "যোগাযোগের তথ্য প্রচারে ব্যবহার অস্পষ্ট" },
+    title: { en: "Your number may be used for promotions", bn: "আপনার নম্বর প্রচারে ব্যবহার হতে পারে" },
     risk: (a, b) => ({
       en: `Page ${a.page} says contact details are collected for delivery. ${b ? `Page ${b.page}` : "Another clause"} lets unspecified partners send promotions. The reason given for collection does not cover that use.`,
       bn: `পৃষ্ঠা ${a.page}-এ বলা আছে ডেলিভারির জন্য যোগাযোগের তথ্য নেওয়া হয়। ${b ? `পৃষ্ঠা ${b.page}-এ` : "অন্য একটি ধারায়"} অনির্দিষ্ট অংশীদারদের প্রচার পাঠানোর অনুমতি আছে। সংগ্রহের উল্লিখিত কারণ সেই ব্যবহারকে কভার করে না।`,
@@ -103,7 +103,7 @@ const TEMPLATES: Template[] = [
     category: "WARRANTY_CONFLICT",
     authorityId: "CRPA-44",
     authorityQuote: "deceives any buyer by any false or untrue advertisement",
-    title: { en: "Warranty representations conflict", bn: "ওয়ারেন্টি সংক্রান্ত বক্তব্যে অসঙ্গতি" },
+    title: { en: "Two different promises about the warranty", bn: "ওয়ারেন্টি নিয়ে দুই রকম কথা" },
     risk: (a, b) => ({
       en: `Page ${a.page} advertises manufacturer warranty. ${b ? `Page ${b.page}` : "Another clause"} limits servicing to the seller's own repair desk. A buyer may read the first as broader than the second allows.`,
       bn: `পৃষ্ঠা ${a.page}-এ প্রস্তুতকারকের ওয়ারেন্টির বিজ্ঞাপন আছে। ${b ? `পৃষ্ঠা ${b.page}-এ` : "অন্য একটি ধারায়"} সার্ভিস শুধু বিক্রেতার নিজস্ব রিপেয়ার ডেস্কে সীমিত। ক্রেতা প্রথমটিকে দ্বিতীয়টির চেয়ে বিস্তৃত ভাবতে পারেন।`,
@@ -196,16 +196,6 @@ const ReviewSchema = z.object({
   ),
 });
 
-async function withRetry<T>(call: (hint?: string) => Promise<unknown>, schema: z.ZodType<T>): Promise<T> {
-  try {
-    return schema.parse(await call());
-  } catch (e) {
-    if (e instanceof LLMError && e.message !== "bad-json") throw e;
-    // one structured retry, with the failure named
-    return schema.parse(await call("Your previous output was invalid JSON for the required schema. Return only the schema."));
-  }
-}
-
 function retrieve(c: CaseRecord): Authority[] {
   const text = termPages(c).map((p) => p.text).join(" ");
   const hits = searchAuthorities(
@@ -230,6 +220,7 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
   const info = llmInfo(c);
   const hash = termsHash(c);
   let candidates: Finding[] = [];
+  let answered: Answered | undefined;
   let status: AgentRun["status"] = "done";
   let note: string | undefined;
 
@@ -252,19 +243,19 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
         remaining -= text.length;
         excerpts.push({ evidence_id: p.evidenceId, page: p.page, text });
       }
-      const out = await withRetry(
-        (hint) => llmJson<unknown>(c, {
+      const out = await llmJson(c, {
+          schema: ResearchSchema,
+          onAnswer: (a) => { answered = a; },
           system: "Review online-shopping terms for possible delivery, privacy and warranty risks in Bangladesh. " +
             UNTRUSTED_NOTE + " Distinguish possible risks from legal conclusions. " +
             " Cite only the supplied authorities and quote both policy passages and uploaded clauses verbatim. " +
             " Locate each quote by exact evidence_id and page. Include a second anchor for conflicting clauses. " +
             ' Return {"findings":[{"title_en","title_bn","risk_en","risk_bn","anchor":{"evidence_id","page","quote"},' +
-            '"second_anchor":{"evidence_id","page","quote"} or null,"authority_id","authority_quote"}]}. ' + (hint ?? ""),
+            '"second_anchor":{"evidence_id","page","quote"} or null,"authority_id","authority_quote"}]}. ' +
+            " At most 3 findings. Keep each risk to one sentence.",
           user: JSON.stringify({ authorities: authText, evidence: excerpts }),
-          timeoutMs: 7_000,
-        }),
-        ResearchSchema,
-      );
+          timeoutMs: 15_000,
+        });
       const toAnchor = (a: z.infer<typeof SourceQuote>): Anchor => ({ evidenceId: a.evidence_id, page: a.page, quote: a.quote });
       candidates = out.findings.flatMap((f): Finding[] => {
         const a = auths.find((authority) => authority.id === f.authority_id);
@@ -313,7 +304,8 @@ export async function runResearch(c: CaseRecord): Promise<ResearchOut> {
     run: {
       agent: "research",
       status,
-      model: status === "fallback" ? "rules" : info.model,
+      model: status === "fallback" ? "rules" : answered?.model ?? info.model,
+      savedAt: status === "fallback" ? undefined : answered?.savedAt,
       inputHash: hash,
       ms: Date.now() - t0,
       note,
@@ -331,6 +323,7 @@ export async function runReview(
   let status: AgentRun["status"] = "done";
   let note: string | undefined;
   const needs = findings;
+  let answered: Answered | undefined;
   const byId = new Map<string, z.infer<typeof ReviewSchema>["reviews"][number]>();
 
   if (needs.length && info.enabled) {
@@ -341,16 +334,14 @@ export async function runReview(
         clauses: [f.anchor.quote, f.secondAnchor?.quote].filter(Boolean),
         authority: getAuthority(f.authorityIds[0])?.passage,
       }));
-      const out = await withRetry(
-        (hint) =>
-          llmJson<unknown>(c, {
+      const out = await llmJson(c, {
+            schema: ReviewSchema,
+            onAnswer: (a) => { answered = a; },
             system: `You are a sceptical reviewer. For each finding, give the strongest counterargument or exception, the assumptions the finding rests on, and the next fact to check. Do not remove the finding. Each field in English and Bangla, one or two sentences. ${UNTRUSTED_NOTE}
-Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_en","assumptions_bn","next_check_en","next_check_bn"}]}. ${hint ?? ""}`,
+Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_en","assumptions_bn","next_check_en","next_check_bn"}]}.`,
             user: JSON.stringify(body),
-            timeoutMs: 7_000,
-          }),
-        ReviewSchema
-      );
+            timeoutMs: 15_000,
+          });
       out.reviews.forEach((r) => byId.set(r.id, r));
       if (needs.some((f) => !byId.has(f.id))) {
         status = "fallback";
@@ -392,7 +383,7 @@ Return JSON {"reviews":[{"id","counterpoint_en","counterpoint_bn","assumptions_e
   });
   return {
     findings: done,
-    run: { agent: "review", status, model: status === "fallback" ? "rules" : info.model, inputHash: sha(findings.map((f) => f.id + f.anchor.quote).join()).slice(0, 12), ms: Date.now() - t0, note, at: new Date().toISOString() },
+    run: { agent: "review", status, model: status === "fallback" ? "rules" : answered?.model ?? info.model, savedAt: status === "fallback" ? undefined : answered?.savedAt, inputHash: sha(findings.map((f) => f.id + f.anchor.quote).join()).slice(0, 12), ms: Date.now() - t0, note, at: new Date().toISOString() },
   };
 }
 
@@ -410,13 +401,13 @@ export function runVerify(findings: Finding[], c: CaseRecord): { findings: Findi
   for (const f of findings) {
     const reasons: Bi[] = [];
     const a = checkAnchor(c.evidence, f.anchor);
-    if (!a) reasons.push({ en: "The quoted clause was not found in the uploaded terms.", bn: "উদ্ধৃত ধারাটি আপলোড করা শর্তাবলিতে পাওয়া যায়নি।" });
+    if (!a) reasons.push({ en: "The quoted line was not found in the shop’s terms.", bn: "উদ্ধৃতির লাইনটি দোকানের শর্তে পাওয়া যায়নি।" });
     const b = !f.secondAnchor || checkAnchor(c.evidence, f.secondAnchor);
-    if (!b) reasons.push({ en: "The second quoted clause was not found in the uploaded terms.", bn: "দ্বিতীয় উদ্ধৃত ধারাটি আপলোড করা শর্তাবলিতে পাওয়া যায়নি।" });
+    if (!b) reasons.push({ en: "The second quoted line was not found in the shop’s terms.", bn: "দ্বিতীয় উদ্ধৃতির লাইনটি দোকানের শর্তে পাওয়া যায়নি।" });
     const auth = f.authorityIds[0] ? getAuthority(f.authorityIds[0]) : null;
-    if (!auth) reasons.push({ en: "The cited authority does not exist in the pinned corpus.", bn: "উল্লেখিত কর্তৃপক্ষ পিন করা সংগ্রহে নেই।" });
+    if (!auth) reasons.push({ en: "The law it names is not in our list of sources.", bn: "যে আইনের নাম এসেছে, তা আমাদের উৎসের তালিকায় নেই।" });
     else if (!normForMatch(auth.passage).includes(normForMatch(f.authorityQuote)) || normForMatch(f.authorityQuote).length < 12)
-      reasons.push({ en: "The quoted authority text does not match the pinned passage.", bn: "উদ্ধৃত আইনি অংশ পিন করা অংশের সঙ্গে মেলেনি।" });
+      reasons.push({ en: "The quote from the law does not match the text we keep.", bn: "আইনের উদ্ধৃতি আমাদের রাখা লেখার সঙ্গে মেলেনি।" });
 
     const key = f.authorityIds[0] + "|" + normForMatch(f.anchor.quote);
     if (seen.has(key)) continue;
@@ -430,8 +421,8 @@ export function runVerify(findings: Finding[], c: CaseRecord): { findings: Findi
         ...f,
         status: para ? "review" : "verified",
         statusReason: para
-          ? { en: "Quote and page match the uploaded terms. The authority text is a paraphrase; a reviewer should check it against the official source.", bn: "উদ্ধৃতি ও পৃষ্ঠা আপলোড করা শর্তাবলির সঙ্গে মিলেছে। আইনি অংশটি সারসংক্ষেপ; পর্যালোচক সরকারি উৎসের সঙ্গে মিলিয়ে নেবেন।" }
-          : { en: "Quote and page match the uploaded terms, and the authority quote matches the pinned official text.", bn: "উদ্ধৃতি ও পৃষ্ঠা আপলোড করা শর্তাবলির সঙ্গে মিলেছে এবং আইনি উদ্ধৃতি পিন করা সরকারি পাঠের সঙ্গে মিলেছে।" },
+          ? { en: "The quote and page match the shop’s terms. The law text here is a summary, so compare it with the official text.", bn: "উদ্ধৃতি আর পৃষ্ঠা দোকানের শর্তের সঙ্গে মিলেছে। আইনের লেখাটা এখানে সারাংশ, তাই সরকারি লেখার সঙ্গে মিলিয়ে নিন।" }
+          : { en: "The quote and page match the shop’s terms, and the quote from the law matches the official text.", bn: "উদ্ধৃতি আর পৃষ্ঠা দোকানের শর্তের সঙ্গে মিলেছে। আইনের উদ্ধৃতিও সরকারি লেখার সঙ্গে মিলেছে।" },
       });
     }
   }

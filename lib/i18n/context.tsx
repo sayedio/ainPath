@@ -7,9 +7,11 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Lang } from "@/lib/types";
+import { toBnDigits } from "@/lib/bn-format";
 import { DICTS, type Dict } from "./dict";
 
 export const LANG_STORAGE_KEY = "ainpath.lang";
@@ -20,10 +22,13 @@ type I18nCtx = {
   setLang: (l: Lang) => void;
   t: Dict;
   bi: (v: { bn: string; en: string }) => string;
+  /** short bilingual text, written where it is used */
+  T: (en: string, bn: string) => string;
   fmt: (template: string, vars: Record<string, string | number>) => string;
 };
 
 const Ctx = createContext<I18nCtx | null>(null);
+const subscribe = () => () => {};
 
 function writeLang(l: Lang) {
   try {
@@ -55,20 +60,14 @@ function readClientLang(fallback: Lang): Lang {
 
 export function I18nProvider({
   children,
-  initialLang = "en",
+  initialLang = "bn",
 }: {
   children: ReactNode;
   initialLang?: Lang;
 }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
-
-  // Before paint: align with what the head script / localStorage already chose.
-  useLayoutEffect(() => {
-    const next = readClientLang(initialLang);
-    if (next !== lang) setLangState(next);
-    writeLang(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLang]);
+  const browserLang = useSyncExternalStore(subscribe, () => readClientLang(initialLang), () => initialLang);
+  const [selectedLang, setLangState] = useState<Lang | null>(null);
+  const lang = selectedLang ?? browserLang;
 
   // Keep the browser tab title in sync with language.
   useLayoutEffect(() => {
@@ -87,9 +86,10 @@ export function I18nProvider({
       setLang,
       t,
       bi: (v) => (lang === "bn" ? v.bn : v.en) || v.en || v.bn,
+      T: (en, bn) => (lang === "bn" ? bn : en),
       fmt: (template, vars) =>
         Object.entries(vars).reduce(
-          (s, [k, v]) => s.replaceAll(`{${k}}`, String(v)),
+          (s, [k, v]) => s.replaceAll(`{${k}}`, lang === "bn" && typeof v === "number" ? toBnDigits(v) : String(v)),
           template
         ),
     };

@@ -39,6 +39,7 @@
   --color-risk: var(--risk);
   --color-review: var(--review);
   --color-paper: var(--paper);
+  --color-reader: var(--reader);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -70,8 +71,10 @@
   --ok: oklch(0.45 0.1 160);
   --warn: oklch(0.62 0.13 75);
   --risk: oklch(0.55 0.17 32);
-  --review: oklch(0.5 0.03 255);
+  --review: oklch(0.45 0.03 255);
   --paper: oklch(0.97 0.012 85);
+  /* The pen the AI marks pictures with. One value: screenshots are light in both themes. */
+  --reader: oklch(0.5 0.13 160);
   --sidebar: oklch(0.985 0.006 85);
   --sidebar-foreground: oklch(0.22 0.02 255);
   --sidebar-primary: oklch(0.42 0.09 165);
@@ -123,10 +126,16 @@
   html {
     @apply bg-background font-sans;
     scroll-behavior: smooth;
+    /* Keeps what is jumped to, or reached with the keyboard, clear of the bars at the top and the bottom */
+    scroll-padding-block: 4.5rem 6rem;
   }
   body {
     @apply min-h-full bg-background text-foreground antialiased;
     font-feature-settings: "ss01", "cv11";
+  }
+  main {
+    /* A stamp starts larger than it lands. Near the edge it must not push the page sideways. */
+    overflow-x: clip;
   }
   h1, h2, h3 {
     @apply font-serif tracking-tight;

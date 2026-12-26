@@ -57,7 +57,7 @@ describe("buildDeadlineClocks", () => {
     expect(legacyDeadlineFromClocks(clocks).state).toBe("conflict");
   });
 
-  it("adds card chargeback clock for CARD payment", () => {
+  it("shows no card dispute clock, because its length is not verified", () => {
     const clocks = buildDeadlineClocks(
       blank({
         paymentChannel: "CARD_DEBIT_CREDIT",
@@ -65,7 +65,7 @@ describe("buildDeadlineClocks", () => {
       }),
       now
     );
-    expect(clocks.some((c) => c.clockId === "CARD_CHARGEBACK")).toBe(true);
+    expect(clocks.some((c) => c.clockId === "CARD_CHARGEBACK")).toBe(false);
   });
 
   it("skips Daraz 14d for Facebook channel", () => {
@@ -78,6 +78,5 @@ describe("buildDeadlineClocks", () => {
       now
     );
     expect(clocks.find((c) => c.clockId === "DARAZ_RETURN_14D")).toBeUndefined();
-    expect(clocks.some((c) => c.clockId === "BANGLA_QR_45D")).toBe(true);
   });
 });

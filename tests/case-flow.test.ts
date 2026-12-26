@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.stubEnv("AINPATH_SQLITE_PATH", ":memory:");
   vi.stubEnv("GROQ_API_KEY", "");
   vi.stubEnv("AINPATH_DEMO_CLOUD", "");
+  vi.stubEnv("AINPATH_SAVED_AI", "0");
   vi.stubEnv("AINPATH_LOCAL_MODEL", "");
   vi.stubEnv("VERCEL", "");
 });
@@ -58,6 +59,7 @@ afterEach(() => {
 });
 
 it("reuses unaffected stages after a fixture swap and exports an approved PDF", async () => {
+  vi.stubEnv("AINPATH_SAVED_AI", "1"); // the sample's pictures are read from the AI answers saved for them
   const c = await start({ fixture: "daraz", lang: "bn" });
   const ctx = context(c.id);
   const facts = c.facts.filter((f) => f.value && f.key !== "delivery_date_alt")
@@ -66,7 +68,7 @@ it("reuses unaffected stages after a fixture swap and exports an approved PDF", 
   const first = await run(c.id);
   expect(first.roadmap.deadline.state).toBe("computed");
   expect(first.analysis?.findings).toHaveLength(3);
-  expect(first.analysis?.findings.every((f) => f.anchor.page > 0 && f.pass2Verdict === "SKIPPED")).toBe(true);
+  expect(first.analysis?.findings.every((f) => f.anchor.page > 0 && !!f.pass2Verdict && f.pass2Verdict !== "SKIPPED")).toBe(true);
   expect((await report(get("/export"), ctx)).status).toBe(403);
   const original = first.evidence.find((e) => e.kind === "chat")!;
   expect((await swap(json({ variant: "substitution" }), ctx)).status).toBe(200);

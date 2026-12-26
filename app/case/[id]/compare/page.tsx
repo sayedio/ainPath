@@ -1,172 +1,104 @@
 "use client";
 
-import { use, useState } from "react";
+import { use } from "react";
 import Link from "next/link";
-import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { AiNote } from "@/components/ai-note";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
-import { StepNav } from "@/components/case-shell";
+import { ClaimCheck } from "@/components/desk/claim-check";
 import { Stamp } from "@/components/stamp";
 import { Button } from "@/components/ui/button";
 import { useCase } from "@/hooks/use-case";
+import { bnPages, toBnDigits } from "@/lib/bn-format";
 import { useI18n } from "@/lib/i18n/context";
-import { analyzeCase, swapChat } from "@/lib/client";
-import { toast } from "sonner";
+import { authorityTitle } from "@/lib/labels";
+import { caseChat } from "@/lib/rules";
 
-export default function ComparePage({ params }: { params: Promise<{ id: string }> }) {
+/** What each side can say, and what each can show. Then the traps in the shop's own terms. */
+export default function BothSidesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { t, bi } = useI18n();
-  const C = t.compare;
-  const { data, setData, loading, error } = useCase(id);
-  const [busy, setBusy] = useState<"swap" | "rerun" | null>(null);
+  const { t, bi, T, lang } = useI18n();
+  const num = (n: number) => (lang === "bn" ? toBnDigits(n) : n);
+  const { data: c, loading, error } = useCase(id);
 
   if (loading) return <CaseLoading />;
-  if (error || !data) return <CaseMissing />;
+  if (error || !c) return <CaseMissing />;
 
-  const analysis = data.analysis;
-  const chat = data.facts.find((f) => f.key === "chat_context")?.value;
-  const isAddr = chat === "address_confirmation";
-
-  async function doSwap() {
-    setBusy("swap");
-    try {
-      const next = isAddr ? "substitution" : "address";
-      await swapChat(id, next);
-      const c = await analyzeCase(id, () => {});
-      setData(c);
-      toast.success(C.swapped);
-    } catch {
-      toast.error(t.common.error);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function rerun() {
-    setBusy("rerun");
-    try {
-      const c = await analyzeCase(id, () => {});
-      setData(c);
-    } catch {
-      toast.error(t.common.error);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  if (!analysis) {
+  const analysis = c.analysis;
+  if (!analysis)
     return (
-      <div>
-        <h1 className="text-2xl sm:text-3xl">{C.title}</h1>
-        <p className="mt-4 text-muted-foreground">{C.noAnalysis}</p>
-        <div className="mt-6 flex gap-3">
-          <Button render={<Link href={`/case/${id}/confirm`} />}>{C.goConfirm}</Button>
-          <Button variant="outline" disabled={!!busy} onClick={() => void rerun()}>
-            {busy === "rerun" ? <BusyInline label={t.common.reanalysing} /> : t.confirm.run}
-          </Button>
-        </div>
-        <StepNav caseId={id} back="confirm" />
-        <BusyOverlay open={busy === "rerun"} title={t.common.reanalysing} detail={t.confirm.runningD} />
+      <div className="mx-auto max-w-xl py-12 text-center">
+        <h1 className="text-3xl">{T("Nothing to compare yet", "মেলানোর মতো কিছু এখনো নেই")}</h1>
+        <p className="mt-3 text-lg text-muted-foreground">{T("First check what we understood.", "আগে দেখে নিন আমরা ঠিক বুঝেছি কি না।")}</p>
+        <Button size="lg" className="mt-6 h-12 px-6 text-base" nativeButton={false} render={<Link href={`/case/${id}/desk`} />}>{T("Check it", "দেখে নিন")}</Button>
       </div>
     );
-  }
+
+  const chat = caseChat(c);
+  const value = (k: string) => c.facts.find((f) => f.key === k)?.value || undefined;
 
   return (
-    <div>
-      <h1 className="text-2xl sm:text-3xl">{C.title}</h1>
-      <p className="mt-2 text-muted-foreground">{C.lead}</p>
+    <div className="mx-auto max-w-5xl">
+      <Link href={`/case/${id}/roadmap`} className="inline-flex min-h-11 items-center gap-2 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <ArrowLeft aria-hidden className="size-4" />{T("Back to what to do", "কী করবেন, সেখানে ফিরে যান")}
+      </Link>
+      <h1 className="mt-2 text-3xl sm:text-4xl">{T("Both sides", "দুই পক্ষের কথা")}</h1>
+      <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{T("What you can say, what the seller can say, and what each of you can show.", "আপনি কী বলতে পারেন, বিক্রেতা কী বলতে পারে, আর কার হাতে কী প্রমাণ আছে।")}</p>
 
-      {/* Two-voice + spine */}
-      <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-8">
+      <div className="mt-10 grid gap-y-10 md:grid-cols-2 md:divide-x md:divide-border">
         {analysis.positions.map((p) => (
-          <div key={p.side} className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <p className="text-sm font-medium tracking-wide text-primary">
-              {p.side === "buyer" ? C.buyer : C.seller}
-            </p>
-            <p className="mt-3 font-serif text-xl leading-snug sm:text-2xl">{bi(p.claim)}</p>
-            <div className="mt-6">
-              <p className="text-xs text-muted-foreground">{C.support}</p>
-              <ul className="mt-2 list-disc space-y-2 pl-4 text-sm leading-relaxed">
-                {p.support.map((s, i) => (
-                  <li key={i}>{bi(s)}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="mt-5">
-              <p className="text-xs text-muted-foreground">{C.missing}</p>
-              <ul className="mt-2 list-disc space-y-2 pl-4 text-sm leading-relaxed text-muted-foreground">
-                {p.missing.map((s, i) => (
-                  <li key={i}>{bi(s)}</li>
-                ))}
-              </ul>
-            </div>
-            {p.authorityIds.length > 0 && (
-              <p className="mt-5 font-mono text-xs text-primary">
-                {C.authority}: {p.authorityIds.join(", ")}
-              </p>
+          <section key={p.side} className={p.side === "buyer" ? "md:pr-10" : "md:pl-10"}>
+            <h2 className="font-sans text-base font-medium text-primary">{p.side === "buyer" ? T("You", "আপনি") : T("The seller", "বিক্রেতা")}</h2>
+            <p className="mt-2 font-serif text-2xl leading-snug text-balance">{bi(p.claim)}</p>
+            <h3 className="mt-6 font-sans text-sm text-muted-foreground">{T("What supports it", "পক্ষে যা আছে")}</h3>
+            {p.support.length ? (
+              <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed marker:text-primary">{p.support.map((s, i) => <li key={i} className="whitespace-pre-line">{bi(s)}</li>)}</ul>
+            ) : <p className="mt-2">{T("Nothing in your files yet.", "আপনার ফাইলে এখনো কিছু নেই।")}</p>}
+            {p.missing.length > 0 && (
+              <>
+                <h3 className="mt-6 font-sans text-sm text-muted-foreground">{T("What is missing", "যা নেই")}</h3>
+                <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">{p.missing.map((s, i) => <li key={i}>{bi(s)}</li>)}</ul>
+              </>
             )}
-          </div>
+            {p.authorityIds.length > 0 && <p className="mt-6 text-sm text-muted-foreground">{T("Law and rules", "আইন ও নিয়ম")}: {p.authorityIds.map((a) => bi(authorityTitle(c.authorities, a))).join(" · ")}</p>}
+          </section>
         ))}
       </div>
 
-      {/* Chat swap */}
-      <section className="mt-10 rounded-xl border border-border bg-paper/50 p-5">
-        <h2 className="font-medium">{C.chatTitle}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{C.swapLead}</p>
-        <p className="mt-3 text-sm">
-          {C.current}:{" "}
-          <span className="font-medium">
-            {isAddr ? C.swapA : chat === "substitution_approval" ? C.swapB : chat || "—"}
-          </span>
-        </p>
-        <Button className="mt-4" variant="outline" disabled={!!busy} onClick={() => void doSwap()}>
-          {busy === "swap" ? <BusyInline label={t.common.swapping} /> : C.swap}
-        </Button>
+      <section aria-labelledby="chat" className="mt-14 border-t border-border pt-10">
+        <h2 id="chat" className="text-2xl">{T("What the chat shows", "চ্যাটে কী দেখা যায়")}</h2>
+        <div className="mt-6 max-w-2xl">
+          {chat?.turns.length ? <ClaimCheck claim={value("rejection_reason")} context={value("chat_context")} reading={chat} /> : (
+            <p className="text-lg">
+              {T("There is no chat in this case yet.", "এই কেসে এখনো কোনো চ্যাট নেই।")}{" "}
+              <Link href={`/case/${id}/desk`} className="font-medium text-primary underline underline-offset-4">{T("Add the chat", "চ্যাট যোগ করুন")}</Link>
+            </p>
+          )}
+        </div>
       </section>
 
-      {/* Findings preview */}
-      <section className="mt-10">
-        <h2 className="text-xl">{C.findings}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{C.findingsLead}</p>
-        <ul className="mt-4 space-y-3">
+      <section aria-labelledby="terms" className="mt-14 border-t border-border pt-10">
+        <h2 id="terms" className="text-2xl">{T("Watch out for these in the shop’s terms", "দোকানের শর্তে যেগুলো খেয়াল রাখবেন")}</h2>
+        {analysis.findings.length === 0 && <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{T("None found. If the shop gave you written terms, add them and we check them.", "কিছু পাওয়া যায়নি। দোকান লিখিত শর্ত দিয়ে থাকলে যোগ করুন, মিলিয়ে দেখব।")}</p>}
+        <ul className="mt-4 divide-y divide-border">
           {analysis.findings.map((f) => (
-            <li key={f.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="font-medium">{bi(f.title)}</p>
-                <Stamp
-                  tone={
-                    f.status === "verified" ? "ok" : f.status === "review" ? "warn" : "review"
-                  }
-                >
-                  {f.status === "verified"
-                    ? t.memo.verified
-                    : f.status === "review"
-                      ? t.memo.review
-                      : t.memo.unresolved}
+            <li key={f.id} className="grid gap-x-10 gap-y-2 py-6 md:grid-cols-[1fr_1.4fr]">
+              <div>
+                <p className="font-serif text-xl leading-snug">{bi(f.title)}</p>
+                <Stamp tone={f.status === "verified" ? "ok" : f.status === "review" ? "warn" : "review"} className="mt-3">
+                  {f.status === "verified" ? t.memo.verified : f.status === "review" ? t.memo.review : t.memo.unresolved}
                 </Stamp>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">{bi(f.risk)}</p>
-              <p className="mt-2 font-mono text-xs text-muted-foreground">
-                p{f.anchor.page} · {f.authorityIds.join(", ")}
-              </p>
+              <div>
+                <p className="leading-relaxed">{bnPages(bi(f.risk))}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{T("Page", "পৃষ্ঠা")} {num(f.anchor.page)} · {f.authorityIds.map((a) => bi(authorityTitle(c.authorities, a))).join(" · ")}</p>
+              </div>
             </li>
           ))}
         </ul>
-        <Button render={<Link href={`/case/${id}/memo`} />} variant="link" className="mt-2 px-0">
-          {C.openMemo}
-        </Button>
+        <Link href={`/case/${id}/memo`} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{T("Read it with every quote and source", "সব উদ্ধৃতি আর সূত্রসহ পড়ুন")}<ArrowRight aria-hidden className="size-4" /></Link>
+        <AiNote data={c} className="mt-4 max-w-2xl text-sm text-muted-foreground" />
       </section>
-
-      <StepNav caseId={id} back="confirm" next="roadmap" />
-      <BusyOverlay
-        open={busy === "swap"}
-        title={t.common.swapping}
-        detail={t.common.swappingD}
-      />
-      <BusyOverlay
-        open={busy === "rerun"}
-        title={t.common.reanalysing}
-        detail={t.confirm.runningD}
-      />
     </div>
   );
 }

@@ -1,7 +1,12 @@
 import { z } from "zod";
 import type { AgentRun, CaseRecord, Evidence, Fact, FactKey, IntakeCandidate } from "../types";
-import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE } from "../llm";
-import { isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../extract";
+import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
+import { classifyChat } from "../chat";
+import { caseNow, todayIso } from "../engines/deadline";
+import { DATE_KEYS, FACT_OPTIONS } from "../facts";
+import { findDates, isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../text";
+
+export { classifyChat, type ChatContext } from "../chat";
 
 export const FACT_KEYS: FactKey[] = [
   "item_ordered",
@@ -16,39 +21,11 @@ export const FACT_KEYS: FactKey[] = [
   "delivery_estimate_in_order",
 ];
 
-const DATE_KEYS: FactKey[] = ["order_date", "delivery_date"];
-export type ChatContext = "address_confirmation" | "substitution_approval" | "unclear" | "none";
-
-export function classifyChat(text: string): ChatContext {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\[[^\]]*\]\s*/, "").trim());
-  const speaker = /^([^:]{1,60}):\s*(.+)/u;
-  const buyer = /^(buyer|customer|ক্রেতা)$/iu;
-  const affirmative = /^(yes|yeah|yep|ok|okay|sure|confirm(?:ed)?|হ্যাঁ|জি|ঠিক আছে|হুম|hya|hae|thik ache)(?=$|[\s.,!?।])/iu;
-  const substitution = /substitut|instead|out of stock|alternative|বিকল্প|স্টকে নেই|bodole|onno model/i;
-  const address = /address|ঠিকানা|thikana/i;
-  let sawAff = false;
-  let context: ChatContext = "none";
-  let previous = "";
-  for (const line of lines) {
-    const turn = line.match(speaker);
-    if (!turn) continue;
-    if (!buyer.test(turn[1].trim())) {
-      previous = turn[2];
-      continue;
-    }
-    if (affirmative.test(turn[2])) {
-      sawAff = true;
-      const sub = substitution.test(previous);
-      const addr = address.test(previous);
-      if (sub && addr) return "unclear";
-      const next = sub ? "substitution_approval" : addr ? "address_confirmation" : "none";
-      if (next !== "none" && context !== "none" && next !== context) return "unclear";
-      if (next !== "none") context = next;
-    }
-    previous = "";
-  }
-  if (context !== "none") return context;
-  return sawAff ? "unclear" : "none";
+/** First date on a line that names it, skipping promised or estimated dates. */
+function datesOnLines(text: string, label: RegExp): string[] {
+  return text.split(/\r?\n/)
+    .filter((l) => label.test(l) && !/estimated|expected|will (arrive|be)|deliver(y|ed)? by|আনুমানিক|সম্ভাব্য/i.test(l))
+    .flatMap((l) => findDates(l).slice(0, 1));
 }
 
 const firstMatch = (t: string, re: RegExp) => t.match(re)?.[1]?.trim();
@@ -62,14 +39,30 @@ const ids = (ev: Evidence[], kinds: Evidence["kind"][]) =>
 
 type Cand = IntakeCandidate;
 
+const COLOUR = /^(?:Colou?r|রঙ|রং|কালার)\s*[:：]\s*(.+)$/iu;
+
+/** The product on an order or a parcel: a labelled row, the row above its colour, or what the model saw. */
+function itemIn(ev: Evidence[], label: RegExp): Cand | undefined {
+  for (const e of ev) {
+    const rows = e.pages.flatMap((p) => normalizeDigits(usableEvidenceText(p.text)).split(/\r?\n/)).map((l) => l.trim()).filter(Boolean);
+    const named = rows.map((l) => l.match(label)?.[1]?.trim()).find(Boolean);
+    const at = rows.findIndex((l) => COLOUR.test(l));
+    const above = at > 0 && !/[:：]/.test(rows[at - 1]) ? rows[at - 1] : undefined;
+    const name = named ?? above ?? e.lines?.find((l) => l.role === "item")?.text;
+    if (!name) continue;
+    const colour = rows[at]?.match(COLOUR)?.[1].trim();
+    const value = colour && !normForMatch(name).includes(normForMatch(colour)) ? `${name}, ${colour}` : name;
+    return { value: value.slice(0, 300), evidenceIds: [e.id] };
+  }
+}
+
 export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const ev = c.evidence;
   const out: Partial<Record<FactKey, Cand>> = {};
   const order = normalizeDigits(joined(ev, ["order"]));
-  const delivery = normalizeDigits(joined(ev, ["delivery"]));
   const deliveryDates = ev.filter((e) => e.kind === "delivery").flatMap((e) =>
-    [...normalizeDigits(joined([e], ["delivery"])).matchAll(/(?:Delivered|Delivery date|ডেলিভারির তারিখ|বিতরণের তারিখ)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/giu)]
-      .filter((m) => isCalendarDate(m[1])).map((m) => ({ value: m[1], evidenceIds: [e.id] }))
+    datesOnLines(joined([e], ["delivery"]), /deliver|received on|ডেলিভারি|বিতরণ|পৌঁছে/iu)
+      .map((value) => ({ value, evidenceIds: [e.id] }))
   );
   const rej = joined(ev, ["rejection"]);
   const chat = joined(ev, ["chat"]);
@@ -77,11 +70,15 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   const put = (k: FactKey, v: string | undefined, kinds: Evidence["kind"][]) => {
     if (v) out[k] = { value: v, evidenceIds: ids(ev, kinds) };
   };
-  put("item_ordered", firstMatch(order, /(?:Item ordered|অর্ডার করা পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
-  put("seller", firstMatch(order, /(?:Seller|বিক্রেতা)[ \t]*[:：][ \t]*(.+)/iu), ["order"]);
-  const orderDate = firstMatch(order, /(?:Order date|অর্ডারের তারিখ)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/iu);
-  if (orderDate && isCalendarDate(orderDate)) put("order_date", orderDate, ["order"]);
-  put("item_received", firstMatch(delivery, /(?:Item delivered|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu), ["delivery"]);
+  const kept = (kind: Evidence["kind"]) => ev.filter((e) => e.kind === kind);
+  out.item_ordered = itemIn(kept("order"), /^(?:Item ordered|Product|Item|অর্ডার করা পণ্য|পণ্য)[ \t]*[:：][ \t]*(.+)/iu);
+  put("seller", firstMatch(order, /(?:Seller|Sold by|Shop|বিক্রেতা)(?:[ \t]*[:：][ \t]*|[ \t]+)(.+)/iu), ["order"]);
+  put("order_date", datesOnLines(order, /order date|ordered on|placed on|অর্ডারের তারিখ/iu)[0], ["order"]);
+  if (!out.seller) {
+    const talk = ev.find((e) => e.kind === "chat" && e.lines?.some((l) => l.role === "shop"));
+    if (talk) out.seller = { value: talk.lines!.find((l) => l.role === "shop")!.text.slice(0, 120), evidenceIds: [talk.id] };
+  }
+  out.item_received = itemIn(kept("delivery"), /^(?:Item delivered|Item in box|Item received|প্রাপ্ত পণ্য)[ \t]*[:：][ \t]*(.+)/iu);
   out.delivery_date = deliveryDates[0];
   out.delivery_date_alt = deliveryDates.find((d) => d.value !== deliveryDates[0].value);
 
@@ -98,8 +95,9 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
     out.prior_action = { value: "platform_return_rejected", evidenceIds: ids(ev, ["rejection"]) };
   }
   if (chat.trim()) {
+    const seller = out.seller?.value ?? (c.facts.find((f) => f.key === "seller")?.value || undefined);
     const contexts = ev.filter((e) => e.kind === "chat")
-      .map((e) => ({ id: e.id, context: classifyChat(joined([e], ["chat"])) }))
+      .map((e) => ({ id: e.id, context: classifyChat(joined([e], ["chat"]), seller) }))
       .filter((entry) => entry.context !== "none");
     const unique = new Set(contexts.map((entry) => entry.context));
     out.chat_context = { value: unique.size > 1 ? "unclear" : contexts[0]?.context ?? "none", evidenceIds: contexts.map((entry) => entry.id) };
@@ -110,19 +108,11 @@ export function docFacts(c: CaseRecord): Partial<Record<FactKey, Cand>> {
   if (ev.length) out.has_receipt = { value: hasReceipt ? "yes" : "no", evidenceIds: ids(ev, ["receipt", "order"]) };
 
   if (order.trim()) {
-    const has = /(estimated|expected) delivery|deliver(y|ed) by|delivery date/i.test(order);
+    const has = /(estimated|expected) (delivery|arrival)|deliver(y|ed) by|delivery date|will arrive|arrives? by/i.test(order);
     out.delivery_estimate_in_order = { value: has ? "yes" : "no", evidenceIds: ids(ev, ["order"]) };
   }
   return out;
 }
-
-const ENUMS: Partial<Record<FactKey, string[]>> = {
-  rejection_reason: ["substitute_approved", "item_as_described", "outside_window", "other", "none"],
-  prior_action: ["none", "platform_return_rejected", "platform_return_pending", "seller_contacted"],
-  has_receipt: ["yes", "no"],
-  chat_context: ["address_confirmation", "substitution_approval", "unclear", "none"],
-  delivery_estimate_in_order: ["yes", "no"],
-};
 
 const IntakeSchema = z.object({
   facts: z.array(z.object({
@@ -132,6 +122,9 @@ const IntakeSchema = z.object({
     quote: z.string().trim().min(5).max(500),
   })).max(20),
 });
+
+const ORDERED = /order|bought|অর্ডার|কিনেছি|কিনি|kinechi|kinsi/iu;
+const ARRIVED = /arriv|deliver|receiv|\bgot\b|\bcame\b|পেয়েছি|পেলাম|হাতে পা|এসেছে|এলো|ডেলিভারি পা|peyechi|peyesi|pelam|esheche|esechhe|aslo/iu;
 
 function storyFallback(story: string): Record<string, string> {
   const o: Record<string, string> = {};
@@ -145,10 +138,17 @@ function storyFallback(story: string): Record<string, string> {
   if (/reject|declin|বাতিল|প্রত্যাখ্যান/i.test(story)) o.prior_action = "platform_return_rejected";
   if (/substitut|বিকল্প/i.test(story) && o.prior_action) o.rejection_reason = "substitute_approved";
   if (/no receipt|রসিদ নেই|কোনো রসিদ/i.test(story)) o.has_receipt = "no";
+  // A sentence with one full date and one of the two events. Anything less clear is asked instead.
+  for (const sentence of story.split(/[।!?\n]|\.(?=\s|$)/)) {
+    const days = findDates(sentence);
+    const arrived = ARRIVED.test(sentence);
+    if (days.length !== 1 || arrived === ORDERED.test(sentence)) continue;
+    o[arrived ? "delivery_date" : "order_date"] ??= days[0];
+  }
   return o;
 }
 
-async function modelCandidates(c: CaseRecord) {
+async function modelCandidates(c: CaseRecord, useModel: boolean) {
   const sources = [
     { id: "story", text: usableEvidenceText(c.story), evidenceIds: [] as string[] },
     ...c.evidence.filter((e) => e.kind !== "terms").flatMap((e) =>
@@ -159,36 +159,42 @@ async function modelCandidates(c: CaseRecord) {
         evidenceIds: [e.id],
       }))),
   ].filter((source) => source.text.trim()).slice(0, 16);
-  const hash = sha(JSON.stringify(["intake-v2", modelFingerprint(c), sources]));
+  const hash = sha(JSON.stringify(["intake-v3", modelFingerprint(c), sources]));
   const previous = c.pipelineCache?.intake;
   if (previous?.hash === hash) return { ...previous, reused: true };
 
   const t0 = Date.now();
   const info = llmInfo(c);
-  const candidates: Partial<Record<FactKey, Cand>> = {};
+  // A quick refresh keeps what the model found in files that are still here. The full read comes after.
+  const candidates: Partial<Record<FactKey, Cand>> = useModel ? {} : Object.fromEntries(
+    Object.entries(previous?.candidates ?? {}).filter(([, v]) => v.evidenceIds.every((id) => c.evidence.some((e) => e.id === id))));
   let note = sources.length ? "model-disabled" : "no-source-text";
   let usedModel = false;
-  let reusable = !info.enabled || !sources.length;
+  let answered: Answered | undefined;
+  let reusable = useModel && (!info.enabled || !sources.length);
 
-  if (info.enabled && sources.length) {
+  if (useModel && info.enabled && sources.length) {
     try {
-      const raw = await llmJson<unknown>(c, {
+      const raw = await llmJson(c, {
+        schema: IntakeSchema,
+        onAnswer: (a) => { answered = a; },
         system: "Extract explicitly stated facts from an online-shopping dispute. Understand English, Bangla, and romanized Bangla. " + UNTRUSTED_NOTE +
           " Output {\"facts\":[{\"key\",\"value\",\"source\",\"quote\"}]}. Quote a verbatim line from that exact source. " +
-          " Omit unmentioned values. Use YYYY-MM-DD only for unambiguous dates. Allowed keys: " + FACT_KEYS.join(", ") +
-          ". Allowed enum values: " + JSON.stringify(ENUMS) + ". Do not interpret an address confirmation as substitution approval.",
+          " Omit unmentioned values. Write dates as YYYY-MM-DD, reading numeric dates day first. Never fill in a missing year. " +
+          " delivery_date is only a completed delivery, never an estimate. Allowed keys: " + FACT_KEYS.join(", ") +
+          ". Allowed enum values: " + JSON.stringify(FACT_OPTIONS) + ". Do not interpret an address confirmation as substitution approval.",
         user: JSON.stringify(sources.map(({ id, text, ...rest }) => ({ id, text, kind: "kind" in rest ? rest.kind : "story" }))),
       });
-      for (const fact of IntakeSchema.parse(raw).facts) {
+      for (const fact of raw.facts) {
         if (!FACT_KEYS.includes(fact.key as FactKey)) continue;
         const key = fact.key as FactKey;
         const source = sources.find((entry) => entry.id === fact.source);
         const quote = normForMatch(fact.quote);
         if (!source || !quote || !normForMatch(source.text).includes(quote)) continue;
         const value = normalizeDigits(fact.value);
-        const allowed = ENUMS[key];
+        const allowed = FACT_OPTIONS[key];
         if (allowed && !allowed.includes(value)) continue;
-        if (DATE_KEYS.includes(key) && (!isCalendarDate(value) || !quote.includes(value))) continue;
+        if (DATE_KEYS.includes(key) && !findDates(fact.quote).includes(value)) continue;
         if (!allowed && !DATE_KEYS.includes(key) && !quote.includes(normForMatch(value))) continue;
         const old = candidates[key];
         if (old && old.evidenceIds.length >= source.evidenceIds.length) continue;
@@ -208,7 +214,8 @@ async function modelCandidates(c: CaseRecord) {
   const run: AgentRun = {
     agent: "intake",
     status: usedModel ? "done" : "fallback",
-    model: usedModel ? info.model : "rules",
+    model: usedModel ? answered?.model ?? info.model : "rules",
+    savedAt: usedModel ? answered?.savedAt : undefined,
     inputHash: hash,
     ms: Date.now() - t0,
     note,
@@ -218,14 +225,19 @@ async function modelCandidates(c: CaseRecord) {
   return { hash, candidates, run, reused: false };
 }
 
-export async function runIntake(c: CaseRecord): Promise<{ facts: Fact[]; run: AgentRun; reused: boolean }> {
-  const intake = await modelCandidates(c);
-  const docs = docFacts(c);
+export async function runIntake(c: CaseRecord, opts: { model?: boolean } = {}): Promise<{ facts: Fact[]; run: AgentRun; reused: boolean }> {
+  const intake = await modelCandidates(c, opts.model !== false);
+  // A day that has not come yet was read wrong, so it is left out and asked.
+  const today = todayIso(caseNow(c));
+  const past = (all: Partial<Record<FactKey, Cand>>): Partial<Record<FactKey, Cand>> =>
+    Object.fromEntries(Object.entries(all).filter(([k, v]) => !(v && DATE_KEYS.includes(k as FactKey) && v.value > today)));
+  const docs = past(docFacts(c));
+  const found = past(intake.candidates);
   const previous = new Map(c.facts.map((f) => [f.key, f]));
   const facts: Fact[] = [];
   for (const key of FACT_KEYS) {
     const old = previous.get(key);
-    const model = intake.candidates[key];
+    const model = found[key];
     const doc = docs[key];
     const candidate = doc?.value === "none" && key === "chat_context" && model?.evidenceIds.length
       ? model : doc ?? model;
@@ -246,7 +258,7 @@ export async function runIntake(c: CaseRecord): Promise<{ facts: Fact[]; run: Ag
 
   const delivery = facts.find((f) => f.key === "delivery_date")!;
   const savedAlt = previous.get("delivery_date_alt");
-  const other = [docs.delivery_date, docs.delivery_date_alt, intake.candidates.delivery_date, savedAlt?.source === "user" ? savedAlt : undefined]
+  const other = [docs.delivery_date, docs.delivery_date_alt, found.delivery_date, savedAlt?.source === "user" ? savedAlt : undefined]
     .find((candidate) => candidate && candidate.value !== delivery.value && isCalendarDate(candidate.value));
   if (delivery.value && other) {
     facts.push({

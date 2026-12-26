@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { ok, fail, type Ctx } from "@/lib/api";
-import { requireCase, requireConsent, swapChat, toView } from "@/lib/cases";
+import { refreshFacts, requireCase, requireConsent, swapChat, toView } from "@/lib/cases";
 import { saveCase } from "@/lib/db";
-import { runIntake } from "@/lib/pipeline/intake";
 
 const Body = z.object({ variant: z.enum(["address", "substitution"]) });
 
@@ -13,8 +12,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const { variant } = Body.parse(await req.json());
     const wasConfirmed = c.facts.find((f) => f.key === "chat_context")?.status === "confirmed";
     const files = await swapChat(c, variant);
-    const { facts } = await runIntake(c);
-    c.facts = facts;
+    await refreshFacts(c);
     const f = c.facts.find((x) => x.key === "chat_context");
     if (f && wasConfirmed && f.value) f.status = "confirmed";
     await saveCase(c, files);
