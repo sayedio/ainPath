@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Hero } from "@/components/hero";
+import { FaqSection } from "@/components/faq-section";
 import { LiveReading } from "@/components/home/live-reading";
 import { Outcome } from "@/components/home/outcome";
 import { Problem } from "@/components/home/problem";
@@ -26,6 +27,7 @@ export function Home({ sample, measured }: { sample: Record<Lang, HomeSample> | 
         {sample && <Outcome sample={sample[lang]} />}
         <ThreeSteps />
         <Trust measured={measured} />
+        <FaqSection />
         <section className="bg-primary text-primary-foreground">
           <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-center lg:justify-between lg:px-10">
             <h2 className="max-w-xl text-3xl leading-tight sm:text-4xl">{T("Is the wrong thing sitting in front of you?", "ভুল জিনিসটা এখনো সামনে পড়ে আছে?")}</h2>
