@@ -68,7 +68,7 @@ export function Samples() {
               onClick={() => void open(card.id)}
               aria-busy={busy === card.id}
               className={cn(
-                "group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-[border-color,opacity] duration-200 hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
+                "group flex h-full w-full sheet flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition-[border-color,opacity] duration-200 hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
                 busy && busy !== card.id && "opacity-50",
               )}
             >

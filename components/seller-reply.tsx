@@ -57,7 +57,7 @@ export function SellerReply({ c }: { c: CaseView }) {
   }
 
   return (
-    <section aria-labelledby="reply-title" className="rounded-2xl border border-border bg-card p-5 sm:p-8">
+    <section aria-labelledby="reply-title" className="sheet rounded-2xl border border-border bg-card p-5 sm:p-8">
       <h2 id="reply-title" className="text-2xl">{T("Did they answer?", "ওরা উত্তর দিয়েছে?")}</h2>
       <label htmlFor="reply" className="mt-1 block text-muted-foreground">{T("Paste their message. We say what it means and what to write back.", "ওদের বার্তাটি দিন। মানে কী আর কী লিখবেন, বলে দেব।")}</label>
       <Textarea

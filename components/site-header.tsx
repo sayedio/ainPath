@@ -23,6 +23,12 @@ const NAV_LINKS = [
 const subscribe = () => () => {};
 const clientMounted = () => true;
 const serverMounted = () => false;
+const onScroll = (tell: () => void) => {
+  window.addEventListener("scroll", tell, { passive: true });
+  return () => window.removeEventListener("scroll", tell);
+};
+const isScrolled = () => window.scrollY > 24;
+const notScrolled = () => false;
 
 export function SiteHeader({
   className,
@@ -39,6 +45,7 @@ export function SiteHeader({
   const setOpen = useCallback((value: boolean) => setMenu({ pathname, open: value }), [pathname]);
   const mounted = useSyncExternalStore(subscribe, clientMounted, serverMounted);
   const panelId = useId();
+  const scrolled = useSyncExternalStore(onScroll, isScrolled, notScrolled);
 
   useEffect(() => {
     if (!open) return;
@@ -149,10 +156,10 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 transition-colors",
-        transparent
-          ? "sticky top-0 border-b border-transparent bg-background/45 backdrop-blur-md supports-[backdrop-filter]:bg-background/35"
-          : "sticky top-0 border-b border-border/80 bg-background/90 backdrop-blur-md",
+        "sticky top-0 z-40 border-b transition-colors duration-300",
+        transparent && !scrolled
+          ? "border-transparent bg-transparent"
+          : "border-border/80 bg-background/90 backdrop-blur-md",
         className
       )}
     >
@@ -178,7 +185,7 @@ export function SiteHeader({
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+              className="relative rounded-sm px-3 py-2 text-[0.9375rem] text-foreground/75 transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-200 hover:text-foreground hover:after:scale-x-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {t.nav[item.key]}
             </Link>
