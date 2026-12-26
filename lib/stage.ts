@@ -81,10 +81,11 @@ export const closedStep: RouteStep = {
   authorityIds: [],
 };
 
-/** What to say to the payment company, from the facts of the case. The buyer reads the TxID out, so it is not in the text. */
+/** What to say to the payment company, from the facts of the case. It claims proof only when the buyer has it. */
 export function paymentWords(c: CaseRecord, lang: "en" | "bn"): string {
   const get = (key: string) => c.facts.find((f) => f.key === key)?.value ?? "";
   const ordered = get("item_ordered"), received = get("item_received");
+  const proof = get("has_receipt") === "yes";
   const card = c.paymentChannel === "CARD_DEBIT_CREDIT";
   if (lang === "bn")
     return [
@@ -92,13 +93,15 @@ export function paymentWords(c: CaseRecord, lang: "en" | "bn"): string {
       ordered && received ? `চেয়েছিলাম ${ordered}, এসেছে ${received}।` : "ভুল পণ্য এসেছে।",
       "বিক্রেতা সমাধান দেননি।",
       card ? "আমি চার্জব্যাক চাই।" : "আমার অভিযোগটি নিন এবং টাকা ফেরতের কী উপায় আছে জানান।",
-      "অভিযোগের নম্বরটিও দিন। লেনদেনের নম্বর আর প্রমাণ আমার কাছে আছে।",
+      "অভিযোগের নম্বরটিও দিন।",
+      ...(proof ? ["টাকা দেওয়ার প্রমাণ আমার কাছে আছে।"] : []),
     ].join(" ");
   return [
     card ? "I paid for an online order with your card." : "I paid for an online order through you.",
     ordered && received ? `I ordered ${ordered}, but ${received} came.` : "The wrong item came.",
     "The seller has not solved it.",
     card ? "I want a chargeback." : "Please take my complaint and tell me how I can get the money back.",
-    "Please give me the complaint number too. I have the transaction ID and the proof.",
+    "Please give me the complaint number too.",
+    ...(proof ? ["I have the proof of payment."] : []),
   ].join(" ");
 }

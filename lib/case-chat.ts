@@ -249,12 +249,18 @@ export async function askCaseChat(c: CaseRecord, input: { text: string; fromStor
   if (!a.on_topic) return [user, { ...bot, offTopic: true }];
 
   const changes = [...progressChanges(c, text, a, fromStore), ...groundedChanges(c, text, a.changes)];
-  const ruled = ruledStep(c, /[\u0980-\u09FF]/.test(a.answer || a.reply_meaning) ? "bn" : "en", changes);
+  const said: Lang = /[\u0980-\u09FF]/.test(a.answer || a.reply_meaning) ? "bn" : "en";
+  const ruled = ruledStep(c, said, changes);
+  // The model's opening line can still advise the old step. With nothing asked, it is not needed.
+  const opening = !ruled ? clean(a.answer)
+    : fromStore && a.reply_meaning.trim() ? undefined
+      : noReply ? (said === "bn" ? "ওরা উত্তর দেয়নি। এখন পরের ধাপে যেতে পারেন।" : "They have not answered. You can go to the next step now.")
+        : clean(a.answer);
   const clockId = ruled ? ruled.clock : a.clock;
   const ids = (list: string[], known: string[]) => [...new Set(list)].filter((x) => known.includes(x));
   return [user, {
     ...bot,
-    text: clean(a.answer) ?? "",
+    text: opening ?? "",
     ...(storeText ? {
       meaning: clean(a.reply_meaning),
       ...(a.matches_evidence !== "not_asked" ? { match: a.matches_evidence, matchWhy: clean(a.match_reason) } : {}),

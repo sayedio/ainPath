@@ -58,12 +58,13 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
       </header>
 
       {/* On a phone this comes first and stays folded, so the next step is seen before the talk. */}
-      <aside className="grid min-w-0 content-start gap-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-border lg:pr-1 lg:pl-10">
-        <NowCard c={c} />
-        <section aria-labelledby="chat-pdf" className="hidden border-t border-border pt-5 lg:block">
+      <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:border-l lg:border-border lg:pl-10">
+        {/* On a low screen the path scrolls, and the PDF button stays in view. */}
+        <div className="min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:-m-1"><NowCard c={c} /></div>
+        <section aria-labelledby="chat-pdf" className="hidden shrink-0 border-t border-border pt-4 lg:block">
           <h2 id="chat-pdf" className="text-xl">{T("The case PDF", "কেসের PDF")}</h2>
-          <p className="mt-1 leading-relaxed text-muted-foreground">{T("The case in short, their answers, this chat, the next steps, the words to send and the list of proof. AinPath does not send it to anyone.", "সংক্ষেপে কেস, ওদের উত্তর, এই চ্যাট, পরের ধাপ, পাঠানোর লেখা আর প্রমাণের তালিকা। আইনপথ এটি কাউকে পাঠায় না।")}</p>
-          <Button size="lg" variant="outline" className="mt-4 h-12 px-6 text-base" disabled={!talked || making} onClick={() => void makePdf()}><FileDown aria-hidden />{T("Download the case PDF", "কেসের PDF নামান")}</Button>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{T("The case, their answers, this chat, the next steps and your proof. AinPath does not send it to anyone.", "কেস, ওদের উত্তর, এই চ্যাট, পরের ধাপ আর প্রমাণ। আইনপথ এটি কাউকে পাঠায় না।")}</p>
+          <Button size="lg" variant="outline" className="mt-3 h-11 px-5" disabled={!talked || making} onClick={() => void makePdf()}><FileDown aria-hidden />{T("Download the case PDF", "কেসের PDF নামান")}</Button>
           {!talked && <p className="mt-2 text-sm text-muted-foreground">{T("You can make it after the first message.", "প্রথম বার্তার পর তৈরি করা যাবে।")}</p>}
         </section>
       </aside>

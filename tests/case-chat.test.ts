@@ -207,6 +207,10 @@ it("takes the next step after a refusal or silence from the rules, not from the 
   expect(paid?.text).toMatch(/^Tell bKash about the payment\. /);
   expect(paid?.clock).toBe("CRPA_S60_30D");
   expect(paid?.draft).toContain("I paid for an online order through you.");
+  // This sample has no payment proof, so the words must not claim it.
+  expect(paid?.draft).not.toMatch(/proof/);
+  const withProof = { ...c, facts: c.facts.map((f) => (f.key === "has_receipt" ? { ...f, value: "yes" } : f)) };
+  expect(ruledStep(withProof, "en", [{ key: "store_reply", value: "refuse", quote: "no" }])?.draft).toContain("I have the proof of payment.");
   expect(ruledStep(c, "en", [{ key: "store_reply", value: "refuse", quote: "no" }, { key: "payment_reply", value: "refuse", quote: "no" }])?.draft).toBeUndefined();
   expect(ruledStep(c, "bn", [{ key: "store_reply", value: "refuse", quote: "না" }])?.text).toContain("।");
   expect(ruledStep(c, "en", [{ key: "store_reply", value: "refund", quote: "ok" }])).toBeUndefined();
@@ -223,4 +227,14 @@ it("hears silence in the common wordings, even when the model misses it", async 
   expect(progressChanges(c, "They have not answered me. What now?", none, false)).toMatchObject([{ key: "store_reply", value: "no_reply" }]);
   // The model answers from an older rejection file, with words that are not in this message.
   expect(progressChanges(c, "They have not answered me.", { ...none, shop_answer: "refuse", news_quote: "Return rejected" }, false)).toMatchObject([{ value: "no_reply" }]);
+});
+
+it("does not save an opening line that advises the old step", async () => {
+  const id = await ready();
+  gemini({ shop_answer: "refuse", news_quote: "No refund.", store_words: "No refund.", answer: "Ask Daraz again.", reply_meaning: "They refuse." });
+  const { body } = await say(id, "No refund.", true);
+  expect(body.chat.at(-1)).toMatchObject({ text: "", meaning: "They refuse." });
+  gemini({ shop_answer: "no_reply", news_quote: "They have not answered", answer: "Write to them again." });
+  const next = await say(id, "They have not answered");
+  expect(next.body.chat.at(-1).text).toBe("They have not answered. You can go to the next step now.");
 });
