@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown, ExternalLink, FileDown, MessagesSquare, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ExternalLink, FileDown, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BusyInline, BusyOverlay } from "@/components/busy-overlay";
 import { CaseLoading, CaseMissing } from "@/components/case-loading";
@@ -116,12 +116,6 @@ export default function PapersPage({ params, searchParams }: { params: Promise<{
           <FileDown aria-hidden />{T("Make the PDF", "PDF তৈরি করুন")}
         </Button>
         {!approved && <p className="mt-2 text-sm text-muted-foreground">{T("Tick the first box to make it.", "প্রথম ঘরে টিক দিলে তৈরি করা যাবে।")}</p>}
-      </section>
-
-      <section aria-labelledby="after" className="mt-12 rounded-2xl border border-primary/40 bg-primary/[0.06] p-5 sm:p-7">
-        <h2 id="after" className="text-2xl">{T("Sent it? The case goes on", "পাঠিয়েছেন? কেস এখানেই শেষ নয়")}</h2>
-        <p className="mt-2 leading-relaxed text-muted-foreground">{T("Paste what they answer in the case chat. It says what it means and what to do next, until this is solved.", "ওরা কী উত্তর দিল, কেস চ্যাটে দিন। মানে কী আর এরপর কী করবেন জানাবে, সমাধান না হওয়া পর্যন্ত।")}</p>
-        <Button size="lg" className="mt-4 h-12 px-6 text-base max-sm:w-full" nativeButton={false} render={<Link href={`/case/${id}/chat`} />}><MessagesSquare aria-hidden />{T("Open the case chat", "কেস চ্যাট খুলুন")}</Button>
       </section>
 
       <section aria-label={T("More", "আরও")} className="mt-12 divide-y divide-border border-y border-border">

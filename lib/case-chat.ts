@@ -370,12 +370,15 @@ export async function answerChange(c: CaseRecord, messageId: string, action: "co
   } else m.changeStatus = "rejected";
 }
 
-/** The buyer says it is over. It works without AI, and can be undone like any other change. */
-export async function closeCase(c: CaseRecord) {
-  if (stageOf(c) === "closed") return;
+/** What the buyer taps without any AI: no answer, a plain no, or it is over. It can be undone like any other change. */
+export async function report(c: CaseRecord, what: "no_reply" | "refuse" | "solved") {
+  const stage = stageOf(c);
+  if (stage === "closed") return;
+  if (what !== "solved" && stage === "government") throw new HttpError(409, "nothing-to-answer");
+  const key: FactKey = what === "solved" ? "outcome" : stage === "payment" ? "payment_reply" : "store_reply";
   const note: ChatMessage = {
-    id: newId(), role: "note", at: new Date().toISOString(), text: "solved",
-    changes: [{ key: "outcome", value: "solved", quote: "" }], changeStatus: "confirmed",
+    id: newId(), role: "note", at: new Date().toISOString(), text: what,
+    changes: [{ key, value: what, quote: "" }], changeStatus: "confirmed",
   };
   note.route = await changeCase(c, () => apply(c, note.changes!));
   addMessages(c, [note]);

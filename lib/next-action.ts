@@ -22,7 +22,7 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts"> & Partial<Pi
   const step = (id: string) => road.steps.find((s) => s.id === id);
   const chat = val("chat_context");
 
-  const openChat: Pick<NextAction, "button" | "do"> = { button: { en: "Open the case chat", bn: "কেস চ্যাট খুলুন" }, do: { kind: "chat" } };
+  const openChat: Pick<NextAction, "button" | "do"> = { button: { en: "Go on with AI", bn: "এআই দিয়ে এগিয়ে যান" }, do: { kind: "chat" } };
   const stage = stageOf(c);
 
   if (stage === "closed")

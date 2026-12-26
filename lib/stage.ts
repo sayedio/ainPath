@@ -74,8 +74,8 @@ export const closedStep: RouteStep = {
   label: "source_confirmed",
   title: { en: "The problem is solved", bn: "সমস্যার সমাধান হয়েছে" },
   detail: {
-    en: "You confirmed it. If the money or the item does not really arrive, open the case again in the case chat.",
-    bn: "আপনি নিশ্চিত করেছেন। টাকা বা পণ্য সত্যিই না এলে কেস চ্যাট থেকে কেসটি আবার খুলুন।",
+    en: "You confirmed it. If the money or the item does not really arrive, open the case again under “Solve with AI”.",
+    bn: "আপনি নিশ্চিত করেছেন। টাকা বা পণ্য সত্যিই না এলে “এআই দিয়ে সমাধান” থেকে কেসটি আবার খুলুন।",
   },
   attach: [],
   authorityIds: [],

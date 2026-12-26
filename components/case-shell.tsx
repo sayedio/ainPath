@@ -4,9 +4,10 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Check, Moon, Sun } from "lucide-react";
+import { Check, Moon, Sparkles, Sun } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { BrandMark } from "@/components/brand";
+import { SolveBanner } from "@/components/solve/banner";
 import { Button } from "@/components/ui/button";
 import { useCase } from "@/hooks/use-case";
 import { cn } from "@/lib/utils";
@@ -15,10 +16,9 @@ const STEPS = [
   { id: "desk", en: "What happened", bn: "কী হয়েছে", pages: ["desk"] },
   { id: "roadmap", en: "What to do", bn: "কী করবেন", pages: ["roadmap", "compare", "memo"] },
   { id: "export", en: "Letter and papers", bn: "চিঠি ও কাগজ", pages: ["export"] },
-  { id: "chat", en: "Case chat", bn: "কেস চ্যাট", pages: ["chat"] },
 ] as const;
 
-/** The frame around one case: four stops on one line, always in the same place. */
+/** The frame around one case: three stops on one line, always in the same place. */
 export function CaseShell({ caseId, children }: { caseId: string; children: React.ReactNode }) {
   const { t, T, lang, setLang } = useI18n();
   const pathname = usePathname();
@@ -35,26 +35,52 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
   const at = Math.max(0, STEPS.findIndex((s) => (s.pages as readonly string[]).includes(segment)));
   const open = !!data?.analysis;
 
+  // "Solve with AI" is a place of its own: no steps above it, only the way back.
+  const solving = segment === "solve" || segment === "chat";
+  const switches = (
+    <>
+      <Button type="button" variant="ghost" size="sm" className="h-10" onClick={() => setLang(lang === "bn" ? "en" : "bn")}>
+        {solving ? <><span className="sm:hidden">{lang === "bn" ? "EN" : "বাং"}</span><span className="max-sm:hidden">{lang === "bn" ? "English" : "বাংলা"}</span></> : lang === "bn" ? "English" : "বাংলা"}
+      </Button>
+      <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={t.nav.theme} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+        <Sun className="size-4 dark:hidden" />
+        <Moon className="hidden size-4 dark:block" />
+      </Button>
+    </>
+  );
+
+  if (solving)
+    return (
+      <div className="flex min-h-full flex-col bg-background">
+        <header className="sticky top-0 z-40 border-b border-border bg-background">
+          <div className="mx-auto flex h-16 w-full max-w-4xl items-center gap-3 px-5 sm:px-8">
+            <span aria-hidden className="grid size-9 shrink-0 max-sm:hidden place-items-center rounded-lg bg-primary text-primary-foreground"><Sparkles className="size-5" /></span>
+            <p className="min-w-0 flex-1 truncate font-serif text-lg font-semibold">{T("Solve with AI", "এআই দিয়ে সমাধান")}</p>
+            <div className="flex items-center sm:gap-1">
+              {switches}
+              <Button variant="ghost" size="sm" className="h-10" nativeButton={false} render={<Link href={`/case/${caseId}/${open ? "roadmap" : "desk"}`} />}>{T("My case", "আমার কেস")}</Button>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-7 sm:px-8 sm:py-12">{children}</main>
+        <p className="border-t border-border/60 px-5 py-4 text-center text-sm text-muted-foreground sm:px-8">{t.nav.footerCase}</p>
+      </div>
+    );
+
   return (
     <div className="flex min-h-full flex-col bg-background">
-      {/* On a phone only the four stops stay in view while scrolling. */}
+      {/* On a phone only the stops stay in view while scrolling. */}
       <header className="sticky -top-14 z-40 border-b border-border bg-background lg:top-0">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-x-4 px-5 sm:px-8 lg:grid-cols-[auto_1fr_auto]">
           <div className="flex h-14 items-center lg:h-16"><BrandMark size="sm" className="!text-foreground" /></div>
           <div className="flex items-center gap-1 lg:order-3">
-            <Button type="button" variant="ghost" size="sm" className="h-10" onClick={() => setLang(lang === "bn" ? "en" : "bn")}>
-              {lang === "bn" ? "English" : "বাংলা"}
-            </Button>
-            <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={t.nav.theme} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
-              <Sun className="size-4 dark:hidden" />
-              <Moon className="hidden size-4 dark:block" />
-            </Button>
+            {switches}
             <Button type="button" variant="ghost" size="sm" className="h-10" onClick={() => router.push("/")}>{T("Leave", "বেরিয়ে যান")}</Button>
           </div>
           <nav aria-label={T("Steps", "ধাপ")} className="col-span-2 lg:order-2 lg:col-span-1 lg:justify-self-center">
-            <ol className="grid grid-cols-4 sm:flex sm:items-center">
+            <ol className="grid grid-cols-3 sm:flex sm:items-center">
               {STEPS.map((s, i) => {
-                const active = i === at, reachable = i === 0 || open || s.id === "chat";
+                const active = i === at, reachable = i === 0 || open;
                 const inner = (
                   <>
                     <span
@@ -86,7 +112,10 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-7 sm:px-8 sm:py-11">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-7 sm:px-8 sm:py-11">
+        {open && segment !== "desk" && <SolveBanner href={`/case/${caseId}/solve`} className="mb-8 sm:mb-11" />}
+        {children}
+      </main>
 
       <p className="border-t border-border/60 px-5 py-4 text-center text-sm text-muted-foreground sm:px-8">{t.nav.footerCase}</p>
     </div>

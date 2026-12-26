@@ -8,6 +8,7 @@ import { Outcome } from "@/components/home/outcome";
 import { Problem } from "@/components/home/problem";
 import { ThreeSteps } from "@/components/home/three-steps";
 import { Trust, type Measured } from "@/components/home/trust";
+import { SolveBanner } from "@/components/solve/banner";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export function Home({ sample, measured }: { sample: Record<Lang, HomeSample> | 
       <SiteHeader transparent />
       <main className="flex-1">
         <Hero />
+        <section className="mx-auto w-full max-w-6xl px-5 pt-2 pb-12 sm:px-8 sm:pb-16 lg:px-10"><SolveBanner href="/solve" /></section>
         <Problem />
         {sample && <LiveReading key={lang} sample={sample[lang]} />}
         {sample && <Outcome sample={sample[lang]} />}

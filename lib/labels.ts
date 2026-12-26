@@ -98,3 +98,10 @@ export const factDisplay = (key: string, value: string, l: Lang): string => {
   if (VALUE_LABEL[value]) return pick(VALUE_LABEL[value], l);
   return isCalendarDate(value) ? formatDateDisplay(value, l) : value;
 };
+
+/** What the buyer tapped under "What happened then?" */
+export const NOTE_TEXT: Record<string, Bi> = {
+  no_reply: { en: "You said they did not answer.", bn: "আপনি জানিয়েছেন, ওরা উত্তর দেয়নি।" },
+  refuse: { en: "You said they refused.", bn: "আপনি জানিয়েছেন, ওরা মানেনি।" },
+  solved: { en: "You said the problem is solved.", bn: "আপনি জানিয়েছেন, সমস্যার সমাধান হয়েছে।" },
+};

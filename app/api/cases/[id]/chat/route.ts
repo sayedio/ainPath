@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fail, ok, type Ctx } from "@/lib/api";
-import { addMessages, answerChange, askCaseChat, closeCase, MAX_MESSAGE, MAX_MESSAGES } from "@/lib/case-chat";
+import { addMessages, answerChange, askCaseChat, MAX_MESSAGE, MAX_MESSAGES, report } from "@/lib/case-chat";
 import { HttpError, requireCase, requireConsent, toView, updateCase } from "@/lib/cases";
 import { chatAllowed, GeminiError, geminiReady } from "@/lib/gemini";
 import { rateLimit } from "@/lib/rate-limit";
@@ -17,7 +17,7 @@ const Ask = z.object({
 
 const Act = z.union([
   z.object({ allow: z.literal(true) }),
-  z.object({ solved: z.literal(true) }),
+  z.object({ happened: z.enum(["no_reply", "refuse", "solved"]) }),
   z.object({ messageId: z.string().max(64), action: z.enum(["confirm", "reject", "undo"]) }),
 ]);
 
@@ -55,7 +55,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return ok(toView(await updateCase((await params).id, async (c) => {
       requireConsent(c);
       if ("allow" in act) c.consent = { ...c.consent!, chatGrantedAt: new Date().toISOString() };
-      else if ("solved" in act) await closeCase(c);
+      else if ("happened" in act) await report(c, act.happened);
       else await answerChange(c, act.messageId, act.action);
     })));
   } catch (e) {

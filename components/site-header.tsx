@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
+  { href: "/solve", key: "solve" as const },
   { href: "/#how", key: "how" as const },
   { href: "/#faq", key: "faq" as const },
   { href: "/docs", key: "docs" as const },
@@ -58,7 +59,7 @@ export function SiteHeader({
     createPortal(
       <AnimatePresence>
         {open ? (
-          <div className="fixed inset-0 z-[200] md:hidden" role="presentation">
+          <div className="fixed inset-0 z-[200] lg:hidden" role="presentation">
             <motion.button
               type="button"
               aria-label={t.nav.closeMenu}
@@ -161,7 +162,7 @@ export function SiteHeader({
             type="button"
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             aria-expanded={open}
             aria-controls={panelId}
             aria-label={t.nav.menu}
@@ -172,7 +173,7 @@ export function SiteHeader({
           <BrandMark size="sm" className="!text-foreground sm:!text-xl" />
         </div>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}

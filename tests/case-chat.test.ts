@@ -1,15 +1,18 @@
+import { crc32 } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST as create } from "@/app/api/cases/route";
 import { PATCH as patch } from "@/app/api/cases/[id]/route";
 import { POST as analyze } from "@/app/api/cases/[id]/analyze/route";
 import { POST as consent } from "@/app/api/cases/[id]/consent/route";
 import { GET as report } from "@/app/api/cases/[id]/export/route";
+import { GET as pack } from "@/app/api/cases/[id]/pack/route";
 import { PATCH as act, POST as ask } from "@/app/api/cases/[id]/chat/route";
 import { getCase } from "@/lib/db";
 import { groundedChanges, inventedPart, progressChanges, ruledStep, saysNoAnswer } from "@/lib/case-chat";
 import { currentLetter } from "@/lib/complaint";
 import { nextAction } from "@/lib/next-action";
 import { buildRoadmap } from "@/lib/rules";
+import { solveStep } from "@/lib/solve";
 import { stageOf } from "@/lib/stage";
 import type { CaseRecord, CaseView } from "@/lib/types";
 
@@ -128,7 +131,7 @@ it("goes from the shop to the payment company to the directorate, then closes", 
   expect([stageOf(v), todo(v)]).toEqual(["government", "dncrp"]);
   v = await step({ shop_answer: "refund", news_quote: "will pay tomorrow" }, "Now they will pay tomorrow");
   expect(stageOf(v)).toBe("store");
-  v = (await tap(id, { solved: true })).body as CaseView;
+  v = (await tap(id, { happened: "solved" })).body as CaseView;
   expect([stageOf(v), todo(v)]).toEqual(["closed", "case-closed"]);
   expect(v.chat!.at(-1)).toMatchObject({ role: "note", changeStatus: "confirmed" });
   for (const lang of ["bn", "en"]) {
@@ -237,4 +240,51 @@ it("does not save an opening line that advises the old step", async () => {
   gemini({ shop_answer: "no_reply", news_quote: "They have not answered", answer: "Write to them again." });
   const next = await say(id, "They have not answered");
   expect(next.body.chat.at(-1).text).toBe("They have not answered. You can go to the next step now.");
+});
+
+it("goes from silence to the complaint with taps alone, without any AI", async () => {
+  vi.stubEnv("GEMINI_API_KEY", "");
+  const fetch = gemini({});
+  const id = await ready("facebook");
+  let v = (await tap(id, { happened: "no_reply" })).body as CaseView;
+  expect(solveStep(v, "en").kind).toBe("payment");
+  expect(v.chat?.at(-1)).toMatchObject({ role: "note", text: "no_reply", changeStatus: "confirmed" });
+  v = (await tap(id, { happened: "refuse" })).body as CaseView;
+  expect(solveStep(v, "en")).toMatchObject({ kind: "complaint", target: "dncrp", clock: "CRPA_S60_30D" });
+  expect((await tap(id, { happened: "no_reply" })).status).toBe(409);
+  v = (await tap(id, { messageId: v.chat!.at(-1)!.id, action: "undo" })).body as CaseView;
+  expect(solveStep(v, "en").kind).toBe("payment");
+  v = (await tap(id, { happened: "solved" })).body as CaseView;
+  expect(solveStep(v, "en").kind).toBe("closed");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("starts a Facebook order with a message to the seller, with the words ready", async () => {
+  const id = await ready("facebook");
+  const v = (await tap(id, { allow: true })).body as CaseView;
+  const step = solveStep(v, "bn");
+  expect(step).toMatchObject({ kind: "store", target: "seller" });
+  expect(step.words?.length).toBeGreaterThan(40);
+});
+
+it("packs the complaint, the case PDF and every file in one ZIP, even before any chat", async () => {
+  const id = await ready();
+  const res = await pack(new Request(`${url}/${id}/pack?lang=bn`), ctx(id));
+  expect(res.headers.get("content-type")).toBe("application/zip");
+  const buf = Buffer.from(await res.arrayBuffer());
+  const c = (await getCase(id))!;
+  // Reads it back through the list at the end, as an unzip program does.
+  const end = buf.lastIndexOf("PK\x05\x06", undefined, "latin1");
+  let at = buf.readUInt32LE(end + 16);
+  const files: Record<string, Buffer> = {};
+  for (let i = 0; i < buf.readUInt16LE(end + 10); i++) {
+    const [crc, size, name, from] = [buf.readUInt32LE(at + 16), buf.readUInt32LE(at + 20), buf.readUInt16LE(at + 28), buf.readUInt32LE(at + 42)];
+    const data = buf.subarray(from + 30 + name, from + 30 + name + size);
+    expect(crc32(data)).toBe(crc);
+    files[buf.toString("utf8", at + 46, at + 46 + name)] = data;
+    at += 46 + name;
+  }
+  expect(Object.keys(files)).toHaveLength(2 + c.evidence.length);
+  expect(files["1-complaint.txt"].toString("utf8")).toContain("ভোক্তা");
+  expect(files["2-case.pdf"].subarray(0, 5).toString()).toBe("%PDF-");
 });

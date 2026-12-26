@@ -310,41 +310,72 @@ test("reply: rules first, then AI with the words it went by, then a screenshot",
   await expect(box).toHaveValue(/We will send it within 2 days/, { timeout: 20_000 });
 });
 
-test("case chat: a refusal moves the path to the complaint, only after a yes, and the PDF downloads", async ({ page }) => {
-  await solved(page, "daraz", "export");
-  await page.getByRole("button", { name: "Open the case chat" }).click();
+test("solve with AI: one step at a time, then all the papers and the complaint website", async ({ page }) => {
+  await solved(page, "daraz", "roadmap");
+  await expect(page.getByRole("navigation").getByText("Solve with AI")).toHaveCount(0);
+  await page.getByRole("link", { name: /Solve with AI/ }).click();
   await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download the case PDF" })).toBeDisabled();
-  await page.getByRole("button", { name: "Yes, start the chat" }).click();
 
-  const box = page.getByRole("textbox");
-  await box.fill("Sorry, no refund.");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(/Reading it with your case/)).toBeVisible();
-  await expect(page.getByText("They will not return the money.")).toBeVisible();
-  await page.getByText("The rules behind this answer").click();
-  await expect(page.getByText("In our own words. Check the original.")).toBeVisible();
-  await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
-  await page.getByRole("button", { name: "Yes, update my case" }).click();
-  await expect(page.getByText("Your next step changed")).toBeVisible();
-  await expect(heading(page, "Complain to the consumer directorate")).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: "Download the updated PDF" }).click()]);
-  expect(file.suggestedFilename()).toMatch(/^ainpath-.*-chat\.pdf$/);
-
-  await page.reload();
-  await expect(page.getByText("Sorry, no refund.").first()).toBeVisible();
-  await box.fill("Who won the cricket match?");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(/I can only talk about this case/)).toBeVisible();
+  // The reply is read only after Google's AI is allowed.
+  await page.getByRole("button", { name: /They answered/ }).click();
+  await page.getByRole("button", { name: "Yes, go on" }).click();
+  // Not by role: the question about the delivery day is a text box as well.
+  const box = page.locator("textarea");
   await box.fill("please break down");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Tell me what it means" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Your case has not changed" })).toBeVisible();
   await expect(box).toHaveValue("please break down");
+  await box.fill("Sorry, no refund.");
+  await page.getByRole("button", { name: "Tell me what it means" }).click();
+  await expect(page.getByText("Reading their answer…")).toBeVisible();
+  await expect(heading(page, "They will not return the money.")).toBeVisible();
 
-  await page.getByRole("button", { name: "I got my money or the right item" }).click();
-  await expect(heading(page, "This case is closed")).toBeVisible();
-  await page.getByRole("button", { name: "Not solved, open it again" }).click();
-  await expect(heading(page, "Complain to the consumer directorate")).toBeVisible();
+  // An answer that waits for a yes is still there after a reload, and nothing has moved.
+  await page.reload();
+  await expect(heading(page, "Did we hear this right?")).toBeVisible();
+  await page.getByRole("button", { name: "Yes. What do I do now?" }).click();
+  await expect(heading(page, "Complain to the government")).toBeVisible();
+
+  await page.getByRole("button", { name: "Download everything" }).click();
+  const who = page.getByRole("dialog");
+  await who.getByRole("textbox").first().fill("Test Buyer");
+  await who.getByRole("textbox").nth(1).fill("01700000000");
+  await who.getByRole("button", { name: "Put it in" }).click();
+  await expect(who).toBeHidden();
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: "Download everything" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^ainpath-.*\.zip$/);
+  await expect(page.getByRole("button", { name: "Open the complaint website" })).toHaveAttribute("href", "https://www.dncrp.com/");
+  await page.getByLabel(/Tracking number/).fill("TR-12");
+  await page.getByRole("button", { name: "I submitted it" }).click();
+  await expect(heading(page, "Your complaint is in")).toBeVisible();
+  await expect(page.getByText("TR-12")).toBeVisible();
+
+  await page.getByRole("button", { name: /I have a question/ }).click();
+  await box.fill("Who won the cricket match?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByText(/I can only talk about this case/).first()).toBeVisible();
+  await page.getByRole("button", { name: "OK, back to my step" }).click();
+  await page.getByRole("button", { name: /I got my money/ }).click();
+  await expect(heading(page, "Solved. Well done!")).toBeVisible();
+  await page.getByRole("button", { name: /Open it again/ }).click();
+  await expect(heading(page, "Your complaint is in")).toBeVisible();
+});
+
+test("solve with AI: from the home page, with silence instead of an answer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: /Solve with AI/ }).click();
+  await expect(heading(page, "Solve it with AI")).toBeVisible();
+  const id = await solved(page, "daraz", "roadmap");
+  await expect(page.getByText("Do this now")).toBeVisible();
+  await page.goto("/solve");
+  await page.getByRole("button", { name: "Go on with my case" }).click();
+  await page.waitForURL(`**/case/${id}/solve`);
+  await page.getByRole("button", { name: /They did not answer/ }).click();
+  await expect(heading(page, "Complain to the government")).toBeVisible();
+  await page.getByRole("button", { name: /Go back one step/ }).click();
+  await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
+  await page.goto(`/case/${id}/chat`);
+  await page.waitForURL(`**/case/${id}/solve`);
 });
 
 test("a lost connection and a missing case say different things", async ({ page }) => {
@@ -383,7 +414,7 @@ for (const lang of ["bn", "en"] as const)
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     page.on("pageerror", (e) => errors.push(e.message));
     const id = await solved(page, "daraz", "desk");
-    for (const path of ["/", "/demo", "/demo?own=1", "/docs", "/about", ...["desk", "roadmap", "export", "chat", "compare", "memo"].map((s) => `/case/${id}/${s}`)]) {
+    for (const path of ["/", "/demo", "/demo?own=1", "/solve", "/docs", "/about", ...["desk", "roadmap", "export", "solve", "compare", "memo"].map((s) => `/case/${id}/${s}`)]) {
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
       await page.waitForTimeout(250);

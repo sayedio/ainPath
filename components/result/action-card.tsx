@@ -69,7 +69,7 @@ export function ActionCard({ c, action: a, was }: { c: CaseView; action: NextAct
               {bi(a.button)}{a.do.href.startsWith("http") && <ExternalLink aria-hidden />}
             </Button>
           ) : (
-            <Button size="lg" className={big} nativeButton={false} render={<Link href={`/case/${c.id}/${a.do.kind === "chat" ? "chat" : "desk"}`} />}>{bi(a.button)}<ArrowRight aria-hidden /></Button>
+            <Button size="lg" className={big} nativeButton={false} render={<Link href={`/case/${c.id}/${a.do.kind === "chat" ? "solve" : "desk"}`} />}>{bi(a.button)}<ArrowRight aria-hidden /></Button>
           )}
         </div>
       )}

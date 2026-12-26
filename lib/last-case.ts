@@ -48,3 +48,23 @@ export function keepStoryDraft(caseId: string | null, text: string | null) {
     /* private window: the text is still on the screen */
   }
 }
+
+const SOLVE = "ainpath.solve";
+
+/** Started from "Solve with AI": after the first questions the buyer comes back there, in this tab. */
+export function wantSolve(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(SOLVE, "1");
+    else sessionStorage.removeItem(SOLVE);
+  } catch {
+    /* private window: the case opens on the result page, which links there */
+  }
+}
+
+export function wantsSolve(): boolean {
+  try {
+    return sessionStorage.getItem(SOLVE) === "1";
+  } catch {
+    return false;
+  }
+}

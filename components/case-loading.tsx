@@ -39,6 +39,14 @@ export function CaseLoading() {
           </div>
           <div className="lg:border-l lg:border-border lg:pl-10"><Skeleton className="mb-6 h-7 w-56" /><Rows n={4} picture /></div>
         </div>
+      ) : screen === "solve" ? (
+        <div className="mx-auto max-w-2xl">
+          <Skeleton className="h-1.5 w-full rounded-full" />
+          <Skeleton className="mt-16 h-11 w-full max-w-md" />
+          <Skeleton className="mt-4 h-6 w-full max-w-lg" />
+          <Skeleton className="mt-8 h-56 w-full rounded-2xl" />
+          <Skeleton className="mt-6 h-14 w-full sm:w-56" />
+        </div>
       ) : screen === "export" ? (
         <div className="mx-auto max-w-3xl">
           <Skeleton className="h-10 w-60" />

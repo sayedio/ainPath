@@ -264,7 +264,7 @@ export async function askChat(id: string, body: { text: string; fromStore: boole
 /** Allow the chat, answer what it heard, or close the case. */
 export async function actInChat(
   id: string,
-  body: { allow: true } | { solved: true } | { messageId: string; action: "confirm" | "reject" | "undo" },
+  body: { allow: true } | { happened: "no_reply" | "refuse" | "solved" } | { messageId: string; action: "confirm" | "reject" | "undo" },
 ): Promise<CaseView> {
   return parse(await fetch(`/api/cases/${id}/chat`, {
     method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -284,6 +284,9 @@ export function exportUrl(
   else if (opts?.download || format === "pdf") q.set("download", "1");
   return `/api/cases/${id}/export?${q}`;
 }
+
+/** The complaint, the case PDF and the buyer's own files in one download. */
+export const packUrl = (id: string, lang: Lang) => `/api/cases/${id}/pack?lang=${lang}`;
 
 export function fileUrl(id: string, evId: string) {
   return `/api/cases/${id}/files/${evId}`;

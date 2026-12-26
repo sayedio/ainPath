@@ -24,7 +24,7 @@ import { analyzeCase, createCase, fileUrl, isCrowded, patchCase, recordConsent, 
 import { addFiles, closeDesk, dropShot, openDesk, readAgain, replaySample, retryShot, showShot, skipReplay, storyChanged, useDesk, type Shot } from "@/lib/desk-store";
 import { useI18n } from "@/lib/i18n/context";
 import { KIND_LABEL } from "@/lib/labels";
-import { keepStoryDraft, setLastCase, storyDraft } from "@/lib/last-case";
+import { keepStoryDraft, setLastCase, storyDraft, wantsSolve } from "@/lib/last-case";
 import { dateClash, openQuestions } from "@/lib/questions";
 import { lineOf, turnLines } from "@/lib/reading";
 import { caseChat } from "@/lib/rules";
@@ -180,7 +180,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
 
   async function finish() {
     if (!c) return;
-    if (c.analysis && !openQuestions(c).length) return router.push(`/case/${c.id}/roadmap`);
+    if (c.analysis && !openQuestions(c).length) return router.push(`/case/${c.id}/${wantsSolve() ? "solve" : "roadmap"}`);
     setStage(0);
     const clash = dateClash(c);
     const seen: Fact["key"][] = ["item_ordered", "item_received", "seller", "order_date", "delivery_date", "rejection_reason", "prior_action", "chat_context"];
@@ -195,7 +195,7 @@ export function Desk({ id, ai: aiHere }: { id: string | null; ai?: boolean }) {
         setStage((s) => Math.max(s ?? 0, at));
       });
     });
-    if (ok) router.push(`/case/${c.id}/roadmap`);
+    if (ok) router.push(`/case/${c.id}/${wantsSolve() ? "solve" : "roadmap"}`);
     else setStage(null);
   }
 

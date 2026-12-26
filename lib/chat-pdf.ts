@@ -3,7 +3,7 @@ import PDFDocument from "pdfkit";
 import { formatDateDisplay, toBnDigits } from "./bn-format";
 import { currentLetter } from "./complaint";
 import { letterBlocks, redact } from "./export";
-import { FACT_LABEL, factDisplay, KIND_LABEL, MATCH_LABEL, OFF_TOPIC, pick, STATUS_LABEL } from "./labels";
+import { FACT_LABEL, factDisplay, KIND_LABEL, MATCH_LABEL, NOTE_TEXT, OFF_TOPIC, pick, STATUS_LABEL } from "./labels";
 import { lawText } from "./law-text";
 import { AUTHORITIES } from "../corpus/authorities";
 import { nextAction } from "./next-action";
@@ -30,7 +30,7 @@ export async function buildChatPdf(c: CaseRecord, lang: Lang, doRedact: boolean)
 
   const doc = new PDFDocument({
     size: "A4", margins: { top: 0, bottom: 0, left: 0, right: 0 }, bufferPages: true,
-    info: { Title: `AinPath — ${code}`, Author: "AinPath", Subject: L("Case chat and next steps", "কেস চ্যাট ও পরের ধাপ"), Creator: "AinPath" },
+    info: { Title: `AinPath — ${code}`, Author: "AinPath", Subject: L("The case and the next steps", "কেস ও পরের ধাপ"), Creator: "AinPath" },
   });
   registerFonts(doc);
   const w = new ReportWriter(doc);
@@ -65,7 +65,7 @@ export async function buildChatPdf(c: CaseRecord, lang: Lang, doRedact: boolean)
     w.quote(r(m.storeText!));
   }
   if (!replies.length)
-    w.p(get("store_reply") === "no_reply" ? L("The buyer says they did not answer.", "ক্রেতা জানিয়েছেন, ওরা উত্তর দেয়নি।") : L("No reply was pasted in the chat.", "চ্যাটে কোনো উত্তর দেওয়া হয়নি।"));
+    w.p(get("store_reply") === "no_reply" ? L("The buyer says they did not answer.", "ক্রেতা জানিয়েছেন, ওরা উত্তর দেয়নি।") : L("No reply was added.", "কোনো উত্তর যোগ করা হয়নি।"));
 
   title(stage === "closed" ? "How it ended" : "What to do now", stage === "closed" ? "শেষে কী হলো" : "এখন কী করবেন");
   w.text(pick(now.title, lang), { size: 12, role: "bodyBold", gap: 3 });
@@ -96,8 +96,10 @@ export async function buildChatPdf(c: CaseRecord, lang: Lang, doRedact: boolean)
     }
   }
 
-  title("The chat", "চ্যাট");
-  for (const m of chat) writeMessage(m);
+  if (chat.length) {
+    title("What happened, step by step", "ধাপে ধাপে কী হয়েছে");
+    for (const m of chat) writeMessage(m);
+  }
 
   title("List of proof", "প্রমাণের তালিকা");
   if (c.evidence.length) {
@@ -111,7 +113,7 @@ export async function buildChatPdf(c: CaseRecord, lang: Lang, doRedact: boolean)
     const who = m.role === "user" ? L("You", "আপনি") : m.role === "bot" ? L("AinPath (AI)", "আইনপথ (এআই)") : L("Note", "নোট");
     w.ensure(44);
     w.text(`${who} · ${day(m.at.slice(0, 10))}`, { size: 9, role: "bodyBold", color: m.role === "bot" ? ACCENT : undefined, gap: 2 });
-    if (m.role === "note") return w.p(L("You marked this case as solved.", "আপনি জানিয়েছেন, সমস্যার সমাধান হয়েছে।") + (m.changeStatus === "undone" ? L(" You took this back later.", " পরে এটি ফিরিয়ে নিয়েছেন।") : ""));
+    if (m.role === "note") return w.p(pick(NOTE_TEXT[m.text] ?? NOTE_TEXT.solved, lang) + (m.changeStatus === "undone" ? L(" You took this back later.", " পরে এটি ফিরিয়ে নিয়েছেন।") : ""));
     if (m.offTopic) return w.p(pick(OFF_TOPIC, lang));
     const part = (label: string, s?: string) => { if (s) w.p(`${label}: ${r(s)}`); };
     if (m.text) w.p(r(m.text));

@@ -4,6 +4,7 @@ export const en = {
   docTitle: "AinPath",
   tagline: "Bangladesh legal navigation",
   nav: {
+    solve: "Solve with AI",
     how: "How it works",
     problem: "The problem",
     sources: "Sources",
@@ -556,6 +557,7 @@ export const bn: Dict = {
   docTitle: "আইনপথ",
   tagline: "বাংলাদেশের আইনি পথনির্দেশ",
   nav: {
+    solve: "এআই দিয়ে সমাধান",
     how: "কীভাবে কাজ করে",
     problem: "সমস্যাটা কী",
     sources: "উৎস",
