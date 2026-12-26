@@ -6,7 +6,7 @@ import { POST as consent } from "@/app/api/cases/[id]/consent/route";
 import { GET as report } from "@/app/api/cases/[id]/export/route";
 import { PATCH as act, POST as ask } from "@/app/api/cases/[id]/chat/route";
 import { getCase } from "@/lib/db";
-import { groundedChanges, inventedPart, progressChanges } from "@/lib/case-chat";
+import { groundedChanges, inventedPart, progressChanges, ruledStep, saysNoAnswer } from "@/lib/case-chat";
 import { currentLetter } from "@/lib/complaint";
 import { nextAction } from "@/lib/next-action";
 import { buildRoadmap } from "@/lib/rules";
@@ -199,4 +199,28 @@ it("refuses the clock when the delivery date is not confirmed", async () => {
 it("leaves the complaint as it was until the shop's answer is confirmed", async () => {
   const c = (await getCase(await ready()))!;
   expect(currentLetter(c, "en", "dncrp")).not.toContain("I told the seller");
+});
+
+it("takes the next step after a refusal or silence from the rules, not from the model", async () => {
+  const c = (await getCase(await ready("facebook")))!;
+  const paid = ruledStep(c, "en", [{ key: "store_reply", value: "no_reply", quote: "no answer" }]);
+  expect(paid?.text).toMatch(/^Tell bKash about the payment\. /);
+  expect(paid?.clock).toBe("CRPA_S60_30D");
+  expect(paid?.draft).toContain("I paid for an online order through you.");
+  expect(ruledStep(c, "en", [{ key: "store_reply", value: "refuse", quote: "no" }, { key: "payment_reply", value: "refuse", quote: "no" }])?.draft).toBeUndefined();
+  expect(ruledStep(c, "bn", [{ key: "store_reply", value: "refuse", quote: "না" }])?.text).toContain("।");
+  expect(ruledStep(c, "en", [{ key: "store_reply", value: "refund", quote: "ok" }])).toBeUndefined();
+  expect(ruledStep(c, "en", [])).toBeUndefined();
+});
+
+it("hears silence in the common wordings, even when the model misses it", async () => {
+  for (const s of ["They have not answered me. What now?", "ওরা উত্তর দেয়নি। এখন কী করব?", "ora reply dey nai, 5 din hoye gelo".replace("nai", "ni"), "It has been 6 days, no reply", "They haven't replied yet"])
+    expect(saysNoAnswer(s), s).toBe(true);
+  for (const s of ["What if they do not answer?", "bKash has not answered", "ওরা যদি উত্তর দেয়নি", "They replied this", "What should I attach?"])
+    expect(saysNoAnswer(s), s).toBe(false);
+  const c = (await getCase(await ready("facebook")))!;
+  const none = { shop_answer: "none", payment_answer: "none", really_solved: false, news_quote: "", store_words: "" } as const;
+  expect(progressChanges(c, "They have not answered me. What now?", none, false)).toMatchObject([{ key: "store_reply", value: "no_reply" }]);
+  // The model answers from an older rejection file, with words that are not in this message.
+  expect(progressChanges(c, "They have not answered me.", { ...none, shop_answer: "refuse", news_quote: "Return rejected" }, false)).toMatchObject([{ value: "no_reply" }]);
 });

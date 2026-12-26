@@ -46,36 +46,43 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
   const talked = !!c.chat?.length;
 
   return (
-    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="min-w-0">
-        <h1 className="text-3xl sm:text-4xl">{T("Case chat", "কেস চ্যাট")}</h1>
-        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          {T("Paste what the shop answered, or ask anything about this case. It talks only about this case.", "দোকান কী উত্তর দিল, এখানে দিন। এই কেস নিয়ে যা জানতে চান, জিজ্ঞেস করুন। অন্য বিষয়ে এটি কথা বলে না।")}
+    <div className="grid gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+      <header className="min-w-0">
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="text-3xl sm:text-4xl">{T("Case chat", "কেস চ্যাট")}</h1>
+          {talked && <Button type="button" variant="outline" className="h-11 shrink-0 px-4 lg:hidden" aria-label={T("Download the PDF of this case", "এই কেসের PDF ফাইল নামান")} disabled={making} onClick={() => void makePdf()}><FileDown aria-hidden />PDF</Button>}
+        </div>
+        <p className="mt-2 leading-relaxed text-muted-foreground sm:mt-3 sm:text-lg">
+          {T("Paste what the shop answered, or ask anything about this case.", "দোকান কী উত্তর দিল, এখানে দিন। এই কেস নিয়ে যা জানতে চান, জিজ্ঞেস করুন।")}
         </p>
+      </header>
+
+      {/* On a phone this comes first and stays folded, so the next step is seen before the talk. */}
+      <aside className="grid min-w-0 content-start gap-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-border lg:pr-1 lg:pl-10">
+        <NowCard c={c} />
+        <section aria-labelledby="chat-pdf" className="hidden border-t border-border pt-5 lg:block">
+          <h2 id="chat-pdf" className="text-xl">{T("The case PDF", "কেসের PDF")}</h2>
+          <p className="mt-1 leading-relaxed text-muted-foreground">{T("The case in short, their answers, this chat, the next steps, the words to send and the list of proof. AinPath does not send it to anyone.", "সংক্ষেপে কেস, ওদের উত্তর, এই চ্যাট, পরের ধাপ, পাঠানোর লেখা আর প্রমাণের তালিকা। আইনপথ এটি কাউকে পাঠায় না।")}</p>
+          <Button size="lg" variant="outline" className="mt-4 h-12 px-6 text-base" disabled={!talked || making} onClick={() => void makePdf()}><FileDown aria-hidden />{T("Download the case PDF", "কেসের PDF নামান")}</Button>
+          {!talked && <p className="mt-2 text-sm text-muted-foreground">{T("You can make it after the first message.", "প্রথম বার্তার পর তৈরি করা যাবে।")}</p>}
+        </section>
+      </aside>
+
+      <div className="flex min-w-0 flex-col lg:min-h-[calc(100dvh-20rem)]">
         {!agreed ? (
           <Notice text={T("First tell us what happened. The chat needs your case to help you.", "আগে কী হয়েছে বলুন। আপনার কেস না জানলে চ্যাট সাহায্য করতে পারবে না।")} id={id} />
         ) : (
           <>
             {!c.analysis && <Notice text={T("You have not finished checking the case. The chat works, but its answers are better after that.", "কেসের তথ্য দেখা এখনো শেষ হয়নি। চ্যাট করা যাবে, তবে আগে ওটা শেষ করলে উত্তর আরও ঠিক হবে।")} id={id} />}
             {c.chatAi.allowed || talked ? <Conversation c={c} onPdf={() => void makePdf()} making={making} /> : c.chatAi.available ? <ChatConsent id={id} /> : (
-              <p role="status" className="mt-7 border-l-2 border-warn pl-4 leading-relaxed">{T("The case chat is not switched on here yet. The rest of your case works as before.", "এখানে কেস চ্যাট এখনো চালু করা হয়নি। কেসের বাকি সব আগের মতোই চলবে।")}</p>
+              <p role="status" className="border-l-2 border-warn pl-4 leading-relaxed">{T("The case chat is not switched on here yet. The rest of your case works as before.", "এখানে কেস চ্যাট এখনো চালু করা হয়নি। কেসের বাকি সব আগের মতোই চলবে।")}</p>
             )}
           </>
         )}
-      </div>
-
-      <aside className="grid min-w-0 content-start gap-8 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-border lg:pl-10">
-        <NowCard c={c} />
-        <section aria-labelledby="chat-pdf" className="border-t border-border pt-7">
-          <h2 id="chat-pdf" className="text-xl">{T("The case PDF", "কেসের PDF")}</h2>
-          <p className="mt-1 leading-relaxed text-muted-foreground">{T("The case in short, the shop’s answer, this chat, the next steps, the words to send and the list of proof. AinPath does not send it to anyone.", "সংক্ষেপে কেস, দোকানের উত্তর, এই চ্যাট, পরের ধাপ, পাঠানোর লেখা আর প্রমাণের তালিকা। আইনপথ এটি কাউকে পাঠায় না।")}</p>
-          <Button size="lg" variant="outline" className="mt-4 h-12 px-6 text-base max-sm:w-full" disabled={!talked || making} onClick={() => void makePdf()}><FileDown aria-hidden />{T("Download the case PDF", "কেসের PDF নামান")}</Button>
-          {!talked && <p className="mt-2 text-sm text-muted-foreground">{T("You can make it after the first message.", "প্রথম বার্তার পর তৈরি করা যাবে।")}</p>}
-        </section>
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
           {T("This is information, not a lawyer’s advice. AI can be wrong, so check what matters. The steps and the last dates come from fixed rules. AinPath knows wrong-item orders from Daraz and Facebook pages.", "এটি তথ্য, আইনজীবীর পরামর্শ নয়। এআই ভুল করতে পারে, দরকারি কথা মিলিয়ে নিন। ধাপ আর শেষ তারিখ আসে নির্দিষ্ট নিয়ম থেকে। আইনপথ দারাজ আর ফেসবুক পেজের ভুল পণ্যের কেস জানে।")}
         </p>
-      </aside>
+      </div>
       <BusyOverlay open={making} title={T("Making your PDF", "PDF তৈরি হচ্ছে")} detail={T("It takes a few seconds.", "কয়েক সেকেন্ড লাগবে।")} />
     </div>
   );
@@ -84,7 +91,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
 function Notice({ text, id }: { text: string; id: string }) {
   const { T } = useI18n();
   return (
-    <p className="mt-6 border-l-2 border-warn pl-4 leading-relaxed">
+    <p className="mb-6 border-l-2 border-warn pl-4 leading-relaxed">
       {text}{" "}
       <Link href={`/case/${id}/desk`} className="font-medium text-primary underline underline-offset-4">{T("Go to the first step", "প্রথম ধাপে যান")}</Link>
     </p>

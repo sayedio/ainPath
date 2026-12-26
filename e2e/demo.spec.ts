@@ -46,6 +46,8 @@ test("bangla: a new visitor reads what it solves and where to tap", async ({ pag
 test("home: another question from the seller turns the verdict and the advice around", async ({ page }) => {
   await page.goto("/");
   const live = page.locator("#live");
+  // The page starts in Bangla and changes once to the saved language. Wait for that before scrolling.
+  await expect(live.getByRole("heading", { name: "They say you agreed. Did you?" })).toBeAttached();
   await live.scrollIntoViewIfNeeded();
   await expect(live.getByText("Does not match")).toBeVisible({ timeout: 20_000 });
   await expect(live.getByText("Ask Daraz to look at the rejection again")).toBeVisible();
@@ -320,6 +322,7 @@ test("case chat: a refusal moves the path to the complaint, only after a yes, an
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/Reading it with your case/)).toBeVisible();
   await expect(page.getByText("They will not return the money.")).toBeVisible();
+  await page.getByText("The rules behind this answer").click();
   await expect(page.getByText("In our own words. Check the original.")).toBeVisible();
   await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
   await page.getByRole("button", { name: "Yes, update my case" }).click();

@@ -80,3 +80,25 @@ export const closedStep: RouteStep = {
   attach: [],
   authorityIds: [],
 };
+
+/** What to say to the payment company, from the facts of the case. The buyer reads the TxID out, so it is not in the text. */
+export function paymentWords(c: CaseRecord, lang: "en" | "bn"): string {
+  const get = (key: string) => c.facts.find((f) => f.key === key)?.value ?? "";
+  const ordered = get("item_ordered"), received = get("item_received");
+  const card = c.paymentChannel === "CARD_DEBIT_CREDIT";
+  if (lang === "bn")
+    return [
+      card ? "একটি অনলাইন অর্ডারের দাম আমি আপনাদের কার্ডে দিয়েছি।" : "একটি অনলাইন অর্ডারের দাম আমি আপনাদের মাধ্যমে দিয়েছি।",
+      ordered && received ? `চেয়েছিলাম ${ordered}, এসেছে ${received}।` : "ভুল পণ্য এসেছে।",
+      "বিক্রেতা সমাধান দেননি।",
+      card ? "আমি চার্জব্যাক চাই।" : "আমার অভিযোগটি নিন এবং টাকা ফেরতের কী উপায় আছে জানান।",
+      "অভিযোগের নম্বরটিও দিন। লেনদেনের নম্বর আর প্রমাণ আমার কাছে আছে।",
+    ].join(" ");
+  return [
+    card ? "I paid for an online order with your card." : "I paid for an online order through you.",
+    ordered && received ? `I ordered ${ordered}, but ${received} came.` : "The wrong item came.",
+    "The seller has not solved it.",
+    card ? "I want a chargeback." : "Please take my complaint and tell me how I can get the money back.",
+    "Please give me the complaint number too. I have the transaction ID and the proof.",
+  ].join(" ");
+}

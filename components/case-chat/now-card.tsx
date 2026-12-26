@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ExternalLink } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ExternalLink } from "lucide-react";
 import { BusySpinner } from "@/components/busy-overlay";
 import { DayStrip } from "@/components/result/day-strip";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 export function NowCard({ c }: { c: CaseView }) {
   const { T, bi } = useI18n();
   const { busy, run } = useCaseAction(c.id);
+  const [open, setOpen] = useState(false);
   const action = nextAction(c, c.roadmap);
   const stage = stageOf(c);
   const payStep = c.roadmap.steps.some((s) => s.id.startsWith("pay-") && s.kind === "official");
@@ -33,9 +35,13 @@ export function NowCard({ c }: { c: CaseView }) {
   const link = "inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
   return (
-    <section aria-labelledby="chat-now">
+    <section aria-labelledby="chat-now" className="max-lg:rounded-2xl max-lg:border max-lg:border-primary/40 max-lg:bg-primary/[0.06] max-lg:px-4 max-lg:py-3.5">
       <p className="font-medium text-primary">{stage === "closed" ? T("How it ended", "শেষে কী হলো") : T("Do this now", "এখন এটা করুন")}</p>
-      <h2 id="chat-now" className="mt-1 text-2xl leading-snug" aria-live="polite">{bi(action.title)}</h2>
+      <h2 id="chat-now" className="mt-0.5 text-xl leading-snug lg:mt-1 lg:text-2xl" aria-live="polite">{bi(action.title)}</h2>
+      <button type="button" aria-expanded={open} aria-controls="chat-now-more" onClick={() => setOpen(!open)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden">
+        {open ? T("Show less", "কম দেখুন") : T("How to do it, and where the case is", "কীভাবে করবেন, কেস এখন কোথায়")}<ChevronDown aria-hidden className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")} />
+      </button>
+      <div id="chat-now-more" className={cn(!open && "max-lg:hidden")}>
       <p className="mt-2 leading-relaxed text-muted-foreground">{bi(action.detail)}</p>
       {clock && clock.daysRemaining !== undefined && clock.dueDate && <div className="mt-5"><DayStrip key={clock.clockId + clock.dueDate} clock={clock} /></div>}
       {clock?.status === "REFUSED_UNCONFIRMED_TRIGGER" && (
@@ -53,7 +59,7 @@ export function NowCard({ c }: { c: CaseView }) {
       {c.channel !== "other" && (
         <ol aria-label={T("Where the case is", "কেস এখন কোথায়")} className="mt-5 grid gap-1">
           {stops.map((s, i) => (
-            <li key={s.id} aria-current={i === reached ? "step" : undefined} className={cn("flex min-h-9 items-center gap-3", i === reached ? "font-medium" : "text-muted-foreground")}>
+            <li key={s.id} aria-current={i === reached ? "step" : undefined} className={cn("flex min-h-8 items-center gap-3", i === reached ? "font-medium" : "text-muted-foreground")}>
               <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full border-2", i < reached && stage !== "closed" || s.id === stage && stage === "closed" ? "border-primary bg-primary text-primary-foreground" : i === reached ? "border-primary" : "border-foreground/30")}>
                 {i < reached && stage !== "closed" || s.id === stage && stage === "closed" ? <Check className="size-3" strokeWidth={3.5} /> : i === reached && <span className="size-2 rounded-full bg-primary" />}
               </span>
@@ -71,6 +77,7 @@ export function NowCard({ c }: { c: CaseView }) {
           <p className="mt-1.5 text-sm text-muted-foreground">{T("Tap only when it is really in your hand. This closes the case.", "সত্যিই হাতে পেলে তবেই চাপুন। এতে কেস শেষ হবে।")}</p>
         </div>
       )}
+      </div>
     </section>
   );
 }

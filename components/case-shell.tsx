@@ -69,7 +69,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                     {T(s.en, s.bn)}
                   </>
                 );
-                const cls = "relative z-10 flex h-16 flex-col items-center justify-start pt-2 sm:justify-center sm:pt-0 gap-1.5 rounded-sm px-0.5 text-center text-xs leading-tight sm:leading-none sm:whitespace-nowrap sm:h-12 sm:flex-row sm:gap-2 sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+                const cls = "relative z-10 flex h-[4.5rem] flex-col items-center justify-start pt-2 sm:justify-center sm:pt-0 gap-1.5 rounded-sm px-0.5 text-center text-xs leading-tight sm:leading-none sm:whitespace-nowrap sm:h-12 sm:flex-row sm:gap-2 sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
                 return (
                   <li key={s.id} className={cn("relative grid min-w-0 sm:flex sm:items-center", i > 0 && "sm:flex-1 lg:flex-none")}>
                     {i > 0 && <span aria-hidden className={cn("absolute top-[1.05rem] right-1/2 h-0.5 w-full sm:static sm:mx-3 sm:w-auto sm:min-w-3 sm:flex-1 lg:w-10 lg:flex-none", i <= at ? "bg-primary" : "bg-border")} />}

@@ -119,8 +119,8 @@ export async function buildChatPdf(c: CaseRecord, lang: Lang, doRedact: boolean)
     if (m.match) part(pick(MATCH_LABEL[m.match], lang), m.matchWhy || "—");
     part(L("Next step", "পরের ধাপ"), m.nextStep);
     const attach = [...(m.attachIds ?? []).map(file).filter((e) => !!e).map((e) => `${pick(KIND_LABEL[e.kind], lang)} (${e.filename})`), ...(m.missing ?? []).map((x) => `${x} ${L("(still missing)", "(এখনো নেই)")}`)];
-    if (attach.length) { w.p(L("Attach:", "সঙ্গে দিন:")); w.bullets(attach.map(r)); }
-    if (m.draft) { w.p(L("Draft:", "খসড়া:")); w.quote(r(m.draft)); }
+    if (attach.length) { w.ensure(60); w.p(L("Attach:", "সঙ্গে দিন:")); w.bullets(attach.map(r)); }
+    if (m.draft) { w.ensure(70); w.p(L("Draft:", "খসড়া:")); w.quote(r(m.draft)); }
     for (const id of m.authorityIds ?? []) {
       const a = AUTHORITIES.find((x) => x.id === id);
       if (!a) continue;

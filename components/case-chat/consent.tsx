@@ -11,7 +11,7 @@ export function ChatConsent({ id }: { id: string }) {
   const { T } = useI18n();
   const { busy, run } = useCaseAction(id);
   return (
-    <section aria-labelledby="chat-ok" className="mt-7 rounded-2xl border border-border bg-card p-5 sm:p-8">
+    <section aria-labelledby="chat-ok" className="rounded-2xl border border-border bg-card p-5 sm:p-8">
       <h2 id="chat-ok" className="text-2xl">{T("May Google’s AI read this case?", "গুগলের এআই কি কেসটি পড়তে পারে?")}</h2>
       <p className="mt-2 leading-relaxed text-muted-foreground">
         {T(

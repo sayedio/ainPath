@@ -72,14 +72,21 @@ export async function geminiJson<T>(opts: {
   const first = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
   const second = first === BACKUP_MODEL ? DEFAULT_MODEL : BACKUP_MODEL;
   let failure: unknown;
+  let failedChecks = false;
+  let model = first;
   // The three waits together stay under the 60 seconds the route may run.
-  for (const [model, timeoutMs] of [[first, 18_000], [second, 20_000], [first, 15_000]] as const) {
+  for (const timeoutMs of [15_000, 20_000, 18_000]) {
     try {
       return { answer: await ask(model, timeoutMs), model };
     } catch (error) {
       failure = error;
       // A wrong key or a bad request fails the same way again.
-      if (/^http-(400|401|403)$/.test((error as Error).message)) break;
+      const reason = (error as Error).message;
+      if (/^http-(400|401|403)$/.test(reason)) break;
+      // Busy or silent: ask the other model. An answer that failed our checks: the same one, once more, is quicker.
+      const down = reason === "network" || reason.startsWith("http-");
+      model = down || failedChecks ? (model === first ? second : first) : model;
+      failedChecks = !down;
     }
   }
   throw failure;
