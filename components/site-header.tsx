@@ -151,7 +151,7 @@ export function SiteHeader({
       className={cn(
         "sticky top-0 z-40 transition-colors",
         transparent
-          ? "sticky top-0 border-b border-transparent bg-background/45 backdrop-blur-md supports-[backdrop-filter]:bg-background/35"
+          ? "sticky top-0 border-b border-transparent bg-background/90 backdrop-blur-md dark:bg-background/35"
           : "sticky top-0 border-b border-border/80 bg-background/90 backdrop-blur-md",
         className
       )}
