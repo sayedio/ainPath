@@ -25,6 +25,7 @@ Open [localhost:3000](http://localhost:3000).
 3. **কী করবেন** (What to do): one action first, then why, with the chat line that proves it. Press **প্রশ্ন বদলে দেখুন** and the same "yes" answers another question. The verdict and the advice change with it, and if the seller may be right, it says so.
 4. **ওরা উত্তর দিয়েছে?** (They replied?): type `ferot nibo na`. It explains the message and writes an answer.
 5. **চিঠি ও কাগজ** (Letters and papers): read, change and copy the letters, or make the PDF.
+6. **কেস চ্যাট** (Case chat): paste what the shop answered, or ask about the case. It says what the reply means and what to do next. The path changes only after you confirm what it heard, and it goes on to the complaint to the consumer directorate if nobody fixes it. The case PDF has the reply, the chat and the next steps. This step needs `GEMINI_API_KEY` and internet.
 
 With `GROQ_API_KEY` set, start your own case with your own screenshots or your voice.
 
@@ -37,6 +38,7 @@ With `GROQ_API_KEY` set, start your own case with your own screenshots or your v
 | Finding names, dates, the shop | Rules, then AI (`gpt-oss-120b`) | The AI must quote your exact words, or its answer is dropped |
 | Risks in the shop's terms | Rules, then AI | The quote must be on the page and the law must be in our list. A second check starts from zero |
 | The seller's new message | Rules, then AI | It shows the words it went by |
+| The case chat after the letter | AI (Google Gemini) | It must quote your words before it suggests a change, and you confirm it. An answer with a law section, date, hotline or link we did not give it is thrown away |
 | What your "yes" answered | Rules | If the chat is unclear, it asks you |
 | Next step, last day, letters | Rules and fixed templates | Days are only counted from a date you confirmed |
 
@@ -57,6 +59,7 @@ It put in no wrong facts; what it missed stayed empty. This is a small test on c
 ## AI disclosure
 
 - The app sends pictures, text and voice to Groq only after the user agrees. Phone numbers, emails and transaction ids in text are masked first. Inside a picture they cannot be.
+- The case chat uses Google Gemini and asks for its own permission first. It sends the story, facts, file text, letters and chat messages, never the pictures.
 - Recorded answers (`fixtures/saved-ai.json`) are used only for the two samples and are always labelled with their date.
 - All sample shops, people and orders are fictional. The product pictures are drawings made by `scripts/make-screens.mjs` and `scripts/make-samples.mjs`.
 - Parts of this code were written with an AI coding assistant (Claude Code) and checked with the tests below.
@@ -71,6 +74,8 @@ Copy `.env.example` to `.env.local`. Nothing is required for a laptop demo.
 | `DATABASE_URL` or `DATABASE_URL_POOLED` | Keep cases in Neon Postgres. Tables are created on first use |
 | `GROQ_API_KEY` | Turns on live AI |
 | `GROQ_MODEL`, `GROQ_VISION_MODEL` | Other models for text and pictures |
+| `GEMINI_API_KEY` | Turns on the case chat |
+| `GEMINI_MODEL` | Another Gemini model for the case chat. Default: `gemini-3.5-flash-lite` |
 | `AINPATH_LOCAL_MODEL` | Use an Ollama model on this computer for text (port 11434) |
 | `AINPATH_SAVED_AI=0` | Do not use the recorded answers for the samples |
 | `TESSERACT_LANG_PATH` | Folder with `ben.traineddata.gz` and `eng.traineddata.gz`, to read pictures without internet |

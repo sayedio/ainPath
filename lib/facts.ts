@@ -10,7 +10,13 @@ export const FACT_OPTIONS: Partial<Record<FactKey, string[]>> = {
   has_receipt: ["yes", "no"],
   chat_context: ["address_confirmation", "substitution_approval", "unclear", "none"],
   delivery_estimate_in_order: ["yes", "no"],
+  store_reply: ["admitted", "refund", "exchange", "proof", "fee", "wait", "agreed", "refuse", "no_reply"],
+  payment_reply: ["wait", "refuse", "no_reply"],
+  outcome: ["solved"],
 };
+
+/** Facts that say how far the case has come. They come from the case chat, never from a file. */
+export const PROGRESS_KEYS: FactKey[] = ["store_reply", "payment_reply", "outcome"];
 
 /** today: nothing in a case can have happened after it. */
 export function isValidFactValue(key: FactKey, value: string, today: string): boolean {

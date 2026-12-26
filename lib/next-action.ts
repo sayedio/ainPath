@@ -1,4 +1,5 @@
 /** The one thing to do now, chosen from the same route steps the full path shows. */
+import { stageOf } from "./stage";
 import type { Bi, CaseRecord, ClockId, LetterTarget, Roadmap } from "./types";
 
 export interface NextAction {
@@ -7,7 +8,7 @@ export interface NextAction {
   title: Bi;
   detail: Bi;
   button: Bi;
-  do: { kind: "copy"; target: LetterTarget } | { kind: "documents" | "facts" } | { kind: "link"; href: string };
+  do: { kind: "copy"; target: LetterTarget } | { kind: "documents" | "facts" | "chat" } | { kind: "link"; href: string };
   /** a second, smaller link: where to paste what was copied */
   where?: { label: Bi; href: string };
   clock?: ClockId;
@@ -16,10 +17,24 @@ export interface NextAction {
 const DARAZ_HELP = "https://pages.daraz.com.bd/wow/i/bd/help-pages/return-policy";
 const PORTAL = "https://www.dncrp.com/";
 
-export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadmap): NextAction {
+export function nextAction(c: Pick<CaseRecord, "channel" | "facts"> & Partial<Pick<CaseRecord, "paymentChannel">>, road: Roadmap): NextAction {
   const val = (k: string) => c.facts.find((f) => f.key === k)?.value ?? "";
   const step = (id: string) => road.steps.find((s) => s.id === id);
   const chat = val("chat_context");
+
+  const openChat: Pick<NextAction, "button" | "do"> = { button: { en: "Open the case chat", bn: "কেস চ্যাট খুলুন" }, do: { kind: "chat" } };
+  const stage = stageOf(c);
+
+  if (stage === "closed")
+    return {
+      stepId: "case-closed",
+      title: { en: "This case is closed", bn: "এই কেস শেষ" },
+      detail: {
+        en: "You said the problem is solved. Keep the PDF and your screenshots for a while.",
+        bn: "আপনি বলেছেন সমস্যার সমাধান হয়েছে। PDF আর স্ক্রিনশটগুলো কিছুদিন রেখে দিন।",
+      },
+      ...openChat,
+    };
 
   if (c.channel === "other")
     return {
@@ -45,7 +60,15 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadm
       do: { kind: "facts" },
     };
 
-  if (step("fb-chat-review") || (step("daraz-followup") && val("rejection_reason") === "substitute_approved" && chat === "substitution_approval"))
+  // After the shop's answer: first the shop, then the payment company, then the complaint below.
+  const answer = step("store-followup");
+  if (answer && stage === "store")
+    return { stepId: answer.id, title: answer.title, detail: answer.detail, ...openChat, clock: c.channel === "daraz" ? "DARAZ_RETURN_14D" : "CRPA_S60_30D" };
+  const pay = road.steps.find((s) => s.id.startsWith("pay-") && s.kind === "official");
+  if (answer && stage === "payment" && pay)
+    return { stepId: pay.id, title: pay.title, detail: pay.detail, ...openChat, clock: "CRPA_S60_30D" };
+
+  if (!answer && (step("fb-chat-review") || (step("daraz-followup") && val("rejection_reason") === "substitute_approved" && chat === "substitution_approval")))
     return {
       stepId: step("fb-chat-review") ? "fb-chat-review" : "daraz-followup",
       title: { en: "Ask the seller what exactly was offered", bn: "বিক্রেতাকে জিজ্ঞেস করুন, ঠিক কী প্রস্তাব ছিল" },
@@ -57,7 +80,7 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadm
       do: { kind: "copy", target: "seller" },
     };
 
-  if (step("daraz-followup")) {
+  if (!answer && step("daraz-followup")) {
     if (val("rejection_reason") === "substitute_approved" && chat !== "address_confirmation")
       return {
         stepId: "daraz-followup",
@@ -84,7 +107,7 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadm
     };
   }
 
-  if (step("daraz-return") || step("daraz-seller"))
+  if (!answer && (step("daraz-return") || step("daraz-seller")))
     return {
       stepId: step("daraz-return") ? "daraz-return" : "daraz-seller",
       title: { en: "Ask for a return in the Daraz app", bn: "দারাজ অ্যাপে রিটার্ন চান" },
@@ -97,7 +120,7 @@ export function nextAction(c: Pick<CaseRecord, "channel" | "facts">, road: Roadm
       clock: "DARAZ_RETURN_14D",
     };
 
-  if (step("fb-evidence") && val("has_receipt") !== "yes")
+  if (!answer && step("fb-evidence") && val("has_receipt") !== "yes")
     return {
       stepId: "fb-evidence",
       title: { en: "First, find proof that you paid", bn: "আগে টাকা দেওয়ার প্রমাণ জোগাড় করুন" },

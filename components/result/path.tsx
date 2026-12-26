@@ -70,7 +70,7 @@ function Step({ c, s, quiet }: { c: CaseView; s: RouteStep; quiet: boolean }) {
 }
 
 /** The law or rule behind a step, with its link and the day it was checked. */
-export function Sources({ c, ids }: { c: CaseView; ids: string[] }) {
+export function Sources({ c, ids, mark }: { c: CaseView; ids: string[]; /** say which ones are in our own words */ mark?: boolean }) {
   const { T, lang, fmt } = useI18n();
   const list = ids.map((id) => c.authorities.find((a) => a.id === id)).filter((a) => !!a);
   if (!list.length) return null;
@@ -83,6 +83,7 @@ export function Sources({ c, ids }: { c: CaseView; ids: string[] }) {
             <span className="block text-base text-foreground">{lawText(a, lang).meaning}</span>
             <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-primary">{lawText(a, lang).title}</a>{" "}
             <span>{fmt(T("(checked {d})", "({d} দেখা)"), { d: formatDateDisplay(a.dateChecked, lang) })}</span>
+            {mark && (a.textKind === "paraphrase" || lawText(a, lang).needsCheck) && <span className="block">{T("In our own words. Check the original.", "আমাদের ভাষায় লেখা। মূলটা মিলিয়ে নিন।")}</span>}
           </li>
         ))}
       </ul>

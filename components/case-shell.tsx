@@ -15,9 +15,10 @@ const STEPS = [
   { id: "desk", en: "What happened", bn: "কী হয়েছে", pages: ["desk"] },
   { id: "roadmap", en: "What to do", bn: "কী করবেন", pages: ["roadmap", "compare", "memo"] },
   { id: "export", en: "Letter and papers", bn: "চিঠি ও কাগজ", pages: ["export"] },
+  { id: "chat", en: "Case chat", bn: "কেস চ্যাট", pages: ["chat"] },
 ] as const;
 
-/** The frame around one case: three stops on one line, always in the same place. */
+/** The frame around one case: four stops on one line, always in the same place. */
 export function CaseShell({ caseId, children }: { caseId: string; children: React.ReactNode }) {
   const { t, T, lang, setLang } = useI18n();
   const pathname = usePathname();
@@ -36,7 +37,7 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
 
   return (
     <div className="flex min-h-full flex-col bg-background">
-      {/* On a phone only the three stops stay in view while scrolling. */}
+      {/* On a phone only the four stops stay in view while scrolling. */}
       <header className="sticky -top-14 z-40 border-b border-border bg-background lg:top-0">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-x-4 px-5 sm:px-8 lg:grid-cols-[auto_1fr_auto]">
           <div className="flex h-14 items-center lg:h-16"><BrandMark size="sm" className="!text-foreground" /></div>
@@ -51,9 +52,9 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
             <Button type="button" variant="ghost" size="sm" className="h-10" onClick={() => router.push("/")}>{T("Leave", "বেরিয়ে যান")}</Button>
           </div>
           <nav aria-label={T("Steps", "ধাপ")} className="col-span-2 lg:order-2 lg:col-span-1 lg:justify-self-center">
-            <ol className="grid grid-cols-3 sm:flex sm:items-center">
+            <ol className="grid grid-cols-4 sm:flex sm:items-center">
               {STEPS.map((s, i) => {
-                const active = i === at, reachable = i === 0 || open;
+                const active = i === at, reachable = i === 0 || open || s.id === "chat";
                 const inner = (
                   <>
                     <span
@@ -68,10 +69,10 @@ export function CaseShell({ caseId, children }: { caseId: string; children: Reac
                     {T(s.en, s.bn)}
                   </>
                 );
-                const cls = "relative z-10 flex h-14 flex-col items-center justify-center gap-1.5 rounded-sm text-[0.8125rem] leading-none whitespace-nowrap sm:h-12 sm:flex-row sm:gap-2 sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+                const cls = "relative z-10 flex h-16 flex-col items-center justify-start pt-2 sm:justify-center sm:pt-0 gap-1.5 rounded-sm px-0.5 text-center text-xs leading-tight sm:leading-none sm:whitespace-nowrap sm:h-12 sm:flex-row sm:gap-2 sm:text-[0.9375rem] lg:h-16 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
                 return (
                   <li key={s.id} className={cn("relative grid min-w-0 sm:flex sm:items-center", i > 0 && "sm:flex-1 lg:flex-none")}>
-                    {i > 0 && <span aria-hidden className={cn("absolute top-[1.1rem] right-1/2 h-0.5 w-full sm:static sm:mx-3 sm:w-auto sm:min-w-3 sm:flex-1 lg:w-10 lg:flex-none", i <= at ? "bg-primary" : "bg-border")} />}
+                    {i > 0 && <span aria-hidden className={cn("absolute top-[1.05rem] right-1/2 h-0.5 w-full sm:static sm:mx-3 sm:w-auto sm:min-w-3 sm:flex-1 lg:w-10 lg:flex-none", i <= at ? "bg-primary" : "bg-border")} />}
                     {reachable ? (
                       <Link href={`/case/${caseId}/${s.id}`} aria-current={active ? "step" : undefined} className={cn(cls, active ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{inner}</Link>
                     ) : (

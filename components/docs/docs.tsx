@@ -277,6 +277,7 @@ function WhenWrong() {
 function YourData() {
   const { T } = useI18n();
   return <Pairs rows={[
+    [T("What the case chat sends", "কেস চ্যাট কী পাঠায়"), T("Only after a second yes: your story, the facts, the text of your files, your letters and your messages go to Google Gemini, abroad. Pictures do not. Phone numbers and emails are hidden first.", "আরেকবার হ্যাঁ বললে তবেই: ঘটনা, তথ্য, ফাইলের লেখা, চিঠি আর আপনার বার্তা দেশের বাইরে গুগলের Gemini-তে যায়। ছবি যায় না। ফোন নম্বর আর ইমেইল আগে ঢেকে দিই।")],
     [T("What goes to the AI", "এআইয়ের কাছে কী যায়"), T("Only if you say yes: pictures, text and voice go to a company abroad, Groq, for reading. Phone numbers and emails in text are hidden first. Inside a picture we cannot hide them.", "শুধু আপনি হ্যাঁ বললে: পড়ার জন্য ছবি, লেখা আর কণ্ঠ বিদেশি কোম্পানি Groq-এ যায়। লেখার ফোন নম্বর আর ইমেইল আগে ঢেকে দেওয়া হয়। ছবির ভেতরেরটা ঢাকা যায় না।")],
     [T("Where the case is kept", "কেস কোথায় থাকে"), T("On AinPath’s server, for 1, 7 or 30 days. You choose. Then it is deleted.", "আইনপথের সার্ভারে, ১, ৭ বা ৩০ দিন। কত দিন, আপনি ঠিক করেন। তারপর মুছে যায়।")],
     [T("Who can see it", "কে দেখতে পারে"), T("Anyone who has the link of the case. There is no account, so keep the link to yourself.", "কেসের লিংক যার কাছে আছে। কোনো অ্যাকাউন্ট নেই, তাই লিংকটা নিজের কাছে রাখুন।")],
@@ -302,6 +303,7 @@ function BuiltWith() {
   return <Pairs rows={[
     [T("App", "অ্যাপ"), "Next.js 16, React 19, TypeScript, Tailwind CSS, Motion"],
     [T("AI, through Groq", "এআই, Groq-এর মাধ্যমে"), T("qwen3.8-27b for pictures, gpt-oss-120b for text, whisper-large-v3 for voice", "ছবির জন্য qwen3.8-27b, লেখার জন্য gpt-oss-120b, কণ্ঠের জন্য whisper-large-v3")],
+    [T("Case chat", "কেস চ্যাট"), T("Google Gemini (gemini-3.5-flash-lite)", "গুগলের Gemini (gemini-3.5-flash-lite)")],
     [T("Reading without AI", "এআই ছাড়া পড়া"), "Tesseract, pdf.js"],
     [T("Storage", "ডেটা রাখা"), T("Postgres on the server, or one SQLite file on a laptop", "সার্ভারে Postgres, বা ল্যাপটপে একটা SQLite ফাইল")],
     [T("Printed report", "ছাপানোর রিপোর্ট"), "PDFKit"],

@@ -3,7 +3,7 @@ import type { AgentRun, CaseRecord, Evidence, Fact, FactKey, IntakeCandidate } f
 import { llmInfo, llmJson, LLMError, modelFingerprint, sha, UNTRUSTED_NOTE, type Answered } from "../llm";
 import { classifyChat } from "../chat";
 import { caseNow, todayIso } from "../engines/deadline";
-import { DATE_KEYS, FACT_OPTIONS } from "../facts";
+import { DATE_KEYS, FACT_OPTIONS, PROGRESS_KEYS } from "../facts";
 import { findDates, isCalendarDate, normForMatch, normalizeDigits, usableEvidenceText } from "../text";
 
 export { classifyChat, type ChatContext } from "../chat";
@@ -20,6 +20,9 @@ export const FACT_KEYS: FactKey[] = [
   "chat_context",
   "delivery_estimate_in_order",
 ];
+
+/** Progress facts are left out: no file says them, only the buyer in the case chat. */
+const INTAKE_OPTIONS = Object.fromEntries(Object.entries(FACT_OPTIONS).filter(([k]) => !PROGRESS_KEYS.includes(k as FactKey)));
 
 /** First date on a line that names it, skipping promised or estimated dates. */
 function datesOnLines(text: string, label: RegExp): string[] {
@@ -182,7 +185,7 @@ async function modelCandidates(c: CaseRecord, useModel: boolean) {
           " Output {\"facts\":[{\"key\",\"value\",\"source\",\"quote\"}]}. Quote a verbatim line from that exact source. " +
           " Omit unmentioned values. Write dates as YYYY-MM-DD, reading numeric dates day first. Never fill in a missing year. " +
           " delivery_date is only a completed delivery, never an estimate. Allowed keys: " + FACT_KEYS.join(", ") +
-          ". Allowed enum values: " + JSON.stringify(FACT_OPTIONS) + ". Do not interpret an address confirmation as substitution approval.",
+          ". Allowed enum values: " + JSON.stringify(INTAKE_OPTIONS) + ". Do not interpret an address confirmation as substitution approval.",
         user: JSON.stringify(sources.map(({ id, text, ...rest }) => ({ id, text, kind: "kind" in rest ? rest.kind : "story" }))),
       });
       for (const fact of raw.facts) {
@@ -267,5 +270,6 @@ export async function runIntake(c: CaseRecord, opts: { model?: boolean } = {}): 
     });
     if (delivery.status !== "confirmed" && delivery.status !== "unreadable") delivery.status = "disputed";
   }
+  facts.push(...c.facts.filter((f) => PROGRESS_KEYS.includes(f.key)).map((f) => ({ ...f })));
   return { facts, run: intake.run, reused: intake.reused };
 }

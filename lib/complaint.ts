@@ -64,6 +64,21 @@ export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: R
     out.push(chatExcerpt(c, T("Me", "আমি"), T("Seller", "বিক্রেতা")).split("\n").map((s) => "> " + s).join("\n"));
   }
 
+  if (target === "dncrp") {
+    const failed = (k: string) => ["refuse", "no_reply"].includes(get(k));
+    if (failed("store_reply")) {
+      out.push(get("store_reply") === "no_reply"
+        ? T("I told the seller or the platform about this. I did not get an answer.", "বিষয়টি বিক্রেতা বা প্ল্যাটফর্মকে জানিয়েছিলাম। কোনো উত্তর পাইনি।")
+        : T("I told the seller or the platform about this. They refused to solve it.", "বিষয়টি বিক্রেতা বা প্ল্যাটফর্মকে জানিয়েছিলাম। তারা সমাধান দিতে রাজি হয়নি।"));
+      const words = get("store_reply") === "refuse" && refusalWords(c);
+      if (words) out.push(T("This is what they wrote:", "তারা যা লিখেছে:"), words.split(/\n+/).map((s) => "> " + s).join("\n"));
+    }
+    if (failed("payment_reply"))
+      out.push(get("payment_reply") === "no_reply"
+        ? T("I also told the bank or payment company. I did not get an answer.", "ব্যাংক বা পেমেন্ট কোম্পানিকেও জানিয়েছি। কোনো উত্তর পাইনি।")
+        : T("I also told the bank or payment company. They did not return the money.", "ব্যাংক বা পেমেন্ট কোম্পানিকেও জানিয়েছি। তারা টাকা ফেরত দেয়নি।"));
+  }
+
   out.push("## " + T("My request", "আমার অনুরোধ"));
   if (target === "dncrp") {
     out.push(T(
@@ -81,6 +96,12 @@ export function buildLetter(c: CaseRecord, l: Lang, target: LetterTarget, who: R
     out.push(files.map((e) => `- ${pick(KIND_LABEL[e.kind], l)} (${e.filename})`).join("\n"));
   }
   return out.join("\n\n");
+}
+
+/** The shop's own words from the message where the buyer confirmed the refusal. */
+function refusalWords(c: CaseRecord): string | undefined {
+  const at = c.chat?.findLastIndex((m) => m.changeStatus === "confirmed" && m.changes?.some((x) => x.key === "store_reply")) ?? -1;
+  return at > 0 ? c.chat!.slice(0, at).findLast((m) => m.role === "user")?.storeText?.trim().slice(0, 600) : undefined;
 }
 
 /** Short enough to send in Messenger. It never denies an agreement the chat may show. */

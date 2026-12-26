@@ -28,6 +28,9 @@ export default defineConfig({
         AINPATH_SQLITE_PATH: `test-results/e2e-${port}.sqlite`,
         GROQ_API_KEY: "stand-in",
         GROQ_BASE_URL: `http://localhost:${ai}`,
+        GEMINI_API_KEY: "stand-in",
+        GEMINI_MODEL: "",
+        GEMINI_BASE_URL: `http://localhost:${ai}`,
         AINPATH_DEMO_CLOUD: "0",
         // No language files, as in a hall without internet: reading without AI has to fail politely.
         TESSERACT_LANG_PATH: "/no/such/folder",

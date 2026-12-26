@@ -1,6 +1,7 @@
 import { fail, noStore, type Ctx } from "@/lib/api";
 import { HttpError, requireCase, requireConsent } from "@/lib/cases";
 import { buyerDraft, evidenceIndex, memo, render } from "@/lib/export";
+import { buildChatPdf } from "@/lib/chat-pdf";
 import { buildCasePdf } from "@/lib/pdf-report";
 import type { Lang } from "@/lib/types";
 
@@ -10,25 +11,27 @@ export async function GET(req: Request, { params }: Ctx) {
   try {
     const c = await requireCase((await params).id);
     requireConsent(c);
-    if (!c.approvedAt || !c.analysis) throw new HttpError(403, "not-approved");
     const u = new URL(req.url).searchParams;
     const type = u.get("type") ?? "report";
+    // The chat PDF is the buyer's own record of what happened after the letter, so it does not wait for the tick.
+    if (type !== "chat" && (!c.approvedAt || !c.analysis)) throw new HttpError(403, "not-approved");
     const format = u.get("format") ?? "pdf";
     const lang: Lang =
       u.get("lang") === "en" ? "en" : u.get("lang") === "bn" ? "bn" : c.lang;
     const redact = u.get("redact") !== "0";
     const sel = u.get("attach");
     const selected = sel ? sel.split(",").filter(Boolean) : null;
-    if (!["memo", "buyer", "index", "report"].includes(type)) throw new HttpError(400, "bad-type");
+    if (!["memo", "buyer", "index", "report", "chat"].includes(type)) throw new HttpError(400, "bad-type");
+    if (type === "chat" && !c.chat?.length) throw new HttpError(409, "chat-empty");
     if (format === "pdf") {
-      const pdf = await buildCasePdf(c, lang, redact);
+      const pdf = type === "chat" ? await buildChatPdf(c, lang, redact) : await buildCasePdf(c, lang, redact);
       const inline = u.get("download") === "0";
       return new Response(new Uint8Array(pdf), {
         headers: {
           "content-type": "application/pdf",
           "content-disposition": inline
-            ? `inline; filename="ainpath-report-${c.id}.pdf"`
-            : `attachment; filename="ainpath-report-${c.id}.pdf"`,
+            ? `inline; filename="ainpath-${type === "chat" ? "case-chat" : "report"}-${c.id}.pdf"`
+            : `attachment; filename="ainpath-${type === "chat" ? "case-chat" : "report"}-${c.id}.pdf"`,
           ...noStore,
         },
       });

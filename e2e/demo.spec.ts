@@ -308,6 +308,42 @@ test("reply: rules first, then AI with the words it went by, then a screenshot",
   await expect(box).toHaveValue(/We will send it within 2 days/, { timeout: 20_000 });
 });
 
+test("case chat: a refusal moves the path to the complaint, only after a yes, and the PDF downloads", async ({ page }) => {
+  await solved(page, "daraz", "export");
+  await page.getByRole("button", { name: "Open the case chat" }).click();
+  await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download the case PDF" })).toBeDisabled();
+  await page.getByRole("button", { name: "Yes, start the chat" }).click();
+
+  const box = page.getByRole("textbox");
+  await box.fill("Sorry, no refund.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/Reading it with your case/)).toBeVisible();
+  await expect(page.getByText("They will not return the money.")).toBeVisible();
+  await expect(page.getByText("In our own words. Check the original.")).toBeVisible();
+  await expect(heading(page, "Ask Daraz to look at the rejection again")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, update my case" }).click();
+  await expect(page.getByText("Your next step changed")).toBeVisible();
+  await expect(heading(page, "Complain to the consumer directorate")).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), page.getByRole("button", { name: "Download the updated PDF" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^ainpath-.*-chat\.pdf$/);
+
+  await page.reload();
+  await expect(page.getByText("Sorry, no refund.").first()).toBeVisible();
+  await box.fill("Who won the cricket match?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/I can only talk about this case/)).toBeVisible();
+  await box.fill("please break down");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Your case has not changed" })).toBeVisible();
+  await expect(box).toHaveValue("please break down");
+
+  await page.getByRole("button", { name: "I got my money or the right item" }).click();
+  await expect(heading(page, "This case is closed")).toBeVisible();
+  await page.getByRole("button", { name: "Not solved, open it again" }).click();
+  await expect(heading(page, "Complain to the consumer directorate")).toBeVisible();
+});
+
 test("a lost connection and a missing case say different things", async ({ page }) => {
   await page.goto("/case/00000000000000000000000000000000/desk");
   await expect(heading(page, "Case not found")).toBeVisible();
@@ -344,7 +380,7 @@ for (const lang of ["bn", "en"] as const)
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     page.on("pageerror", (e) => errors.push(e.message));
     const id = await solved(page, "daraz", "desk");
-    for (const path of ["/", "/demo", "/demo?own=1", "/docs", "/about", ...["desk", "roadmap", "export", "compare", "memo"].map((s) => `/case/${id}/${s}`)]) {
+    for (const path of ["/", "/demo", "/demo?own=1", "/docs", "/about", ...["desk", "roadmap", "export", "chat", "compare", "memo"].map((s) => `/case/${id}/${s}`)]) {
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
       await page.waitForTimeout(250);

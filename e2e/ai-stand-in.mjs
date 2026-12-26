@@ -19,6 +19,22 @@ http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   };
   if (req.url?.endsWith("/audio/transcriptions")) return json(200, { text: "I ordered a black headphone. A blue one came." });
+  if (req.url?.endsWith(":generateContent")) {
+    // The case chat. It hears a refusal or a silence by fixed words, and fails when the message says so.
+    const { untrusted_shop_text: shop, untrusted_message: own } = JSON.parse(JSON.parse(Buffer.concat(parts).toString("utf8")).contents[0].parts[0].text);
+    const said = shop ?? own;
+    if (/break down/.test(said)) return json(503, { error: { message: "high demand" } });
+    await wait(300);
+    const answer = {
+      on_topic: !/cricket/i.test(said), store_words: shop ?? "",
+      shop_answer: /no refund/i.test(said) ? "refuse" : "none", payment_answer: "none", really_solved: false,
+      news_quote: /no refund/i.test(said) ? "no refund" : "",
+      answer: "This is about your case.", reply_meaning: shop ? "They will not return the money." : "",
+      matches_evidence: shop ? "no" : "not_asked", match_reason: shop ? "Your chat only confirmed an address." : "",
+      next_step: "Complain to the consumer directorate.", attach_ids: [], missing_proof: [], clock: "CRPA_S60_30D", draft: "", source_ids: ["DCOG-3.4.2"], changes: [],
+    };
+    return json(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] });
+  }
   if (!req.url?.endsWith("/chat/completions")) return json(200, { ready: true });
 
   const ask = JSON.parse(Buffer.concat(parts).toString("utf8"));

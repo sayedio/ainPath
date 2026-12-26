@@ -21,7 +21,7 @@ const FONTS = {
 const INK = "#14211c";
 const MUTED = "#52625a";
 const RULE = "#c3cdc7";
-const ACCENT = "#0b5d43";
+export const ACCENT = "#0b5d43";
 const MARGIN = 54;
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -29,11 +29,11 @@ const FOOTER_Y = PAGE_H - 40;
 const CONTENT_BOTTOM = FOOTER_Y - 16;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
-const T = (l: Lang, en: string, bn: string) => (l === "bn" ? bn : en);
+export const T = (l: Lang, en: string, bn: string) => (l === "bn" ? bn : en);
 
 type Role = "body" | "bodyBold" | "display" | "displayBold";
 
-function registerFonts(doc: PDFKit.PDFDocument) {
+export function registerFonts(doc: PDFKit.PDFDocument) {
   doc.registerFont("body", FONTS.sans);
   doc.registerFont("bodyBold", FONTS.sansBold);
   doc.registerFont("display", FONTS.serif);
@@ -111,7 +111,7 @@ function drawText(doc: PDFKit.PDFDocument, text: string, x: number, y: number, o
   });
 }
 
-async function collect(doc: PDFKit.PDFDocument): Promise<Buffer> {
+export async function collect(doc: PDFKit.PDFDocument): Promise<Buffer> {
   const chunks: Buffer[] = [];
   return new Promise((resolve, reject) => {
     doc.on("data", (c: Buffer) => chunks.push(c));
@@ -121,7 +121,7 @@ async function collect(doc: PDFKit.PDFDocument): Promise<Buffer> {
   });
 }
 
-class ReportWriter {
+export class ReportWriter {
   y = MARGIN;
   constructor(readonly doc: PDFKit.PDFDocument) {}
 
@@ -241,7 +241,7 @@ class ReportWriter {
   }
 }
 
-function paintFooters(doc: PDFKit.PDFDocument, lang: Lang, code: string) {
+export function paintFooters(doc: PDFKit.PDFDocument, lang: Lang, code: string) {
   const range = doc.bufferedPageRange();
   const n = (v: number) => (lang === "bn" ? toBnDigits(v) : String(v));
   for (let i = 0; i < range.count; i++) {
@@ -252,7 +252,7 @@ function paintFooters(doc: PDFKit.PDFDocument, lang: Lang, code: string) {
   }
 }
 
-const CLOCK_STATUS: Record<string, { en: string; bn: string }> = {
+export const CLOCK_STATUS: Record<string, { en: string; bn: string }> = {
   ACTIVE: { en: "Time left", bn: "সময় আছে" },
   EXPIRING_SOON: { en: "Ending soon", bn: "শেষ হয়ে আসছে" },
   EXPIRED: { en: "Over", bn: "শেষ" },

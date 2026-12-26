@@ -21,6 +21,7 @@ import { extractImage, extractPdf, extractPlain, looksLikeInjection } from "./ex
 import { inferCase, kindOfText } from "./infer";
 import { readImage, type ImageReading } from "./vision";
 import { cloudAllowed, isSample, sha, llmInfo } from "./llm";
+import { chatAllowed, geminiReady } from "./gemini";
 import { currentLetter, letterTargets } from "./complaint";
 import { buildRoadmap } from "./rules";
 import { caseNow, todayIso } from "./engines/deadline";
@@ -47,6 +48,7 @@ export function toView(c: CaseRecord): CaseView {
   void demoModelEligible;
   return { ...view, roadmap: buildRoadmap(c), today: todayIso(caseNow(c)), authorities: allAuthorities(), limits: limits(), llm: llmInfo(c), storage: storageMode(),
     ai: { available: !!process.env.GROQ_API_KEY?.trim(), allowed: !!process.env.GROQ_API_KEY?.trim() && cloudAllowed(c) },
+    chatAi: { available: geminiReady(), allowed: geminiReady() && chatAllowed(c) },
     drafts: Object.fromEntries(letterTargets(c).flatMap((target) =>
       (["bn", "en"] as const).map((l) => [`${target}_${l}`, currentLetter(c, l, target)]))),
   };

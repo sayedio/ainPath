@@ -275,6 +275,9 @@ export const en = {
       has_receipt: "Do you have proof of purchase?",
       chat_context: "What was your “yes” or “ok” in the chat replying to?",
       delivery_estimate_in_order: "Does the order show a delivery estimate?",
+      store_reply: "What did the shop answer last?",
+      payment_reply: "What did the bank or payment company answer?",
+      outcome: "How did it end?",
     },
     why: {
       item_ordered: "The order record decides whether the wrong-item claim holds.",
@@ -786,6 +789,9 @@ export const bn: Dict = {
       has_receipt: "ক্রয়ের প্রমাণ আছে কি?",
       chat_context: "চ্যাটে আপনার “yes” বা “ok” কীসের উত্তর ছিল?",
       delivery_estimate_in_order: "অর্ডারে কি ডেলিভারির আনুমানিক সময় আছে?",
+      store_reply: "দোকান শেষবার কী উত্তর দিয়েছে?",
+      payment_reply: "ব্যাংক বা পেমেন্ট কোম্পানি কী উত্তর দিয়েছে?",
+      outcome: "শেষে কী হলো?",
     },
     why: {
       item_ordered: "অর্ডারের রেকর্ড ঠিক করে ভুল পণ্যের দাবি টিকবে কি না।",

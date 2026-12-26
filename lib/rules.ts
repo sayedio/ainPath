@@ -13,6 +13,7 @@ import { enDays, toBnDigits } from "./bn-format";
 import { isCalendarDate, normForMatch } from "./text";
 import { addDaysIso, buildDeadlineClocks, caseNow, daysBetween, legacyDeadlineFromClocks, todayIso } from "./engines/deadline";
 import { paymentOverlaySteps } from "./engines/route-payment";
+import { closedStep, stageOf, storeStep } from "./stage";
 
 export { addDaysIso, daysBetween, todayIso };
 
@@ -253,6 +254,10 @@ export function buildRoadmap(c: CaseRecord, now = caseNow(c), clocks = buildDead
     }
   }
 
+  // What the shop answered to the letter, once the buyer confirmed it in the case chat
+  const answered = storeStep(c);
+  if (answered) steps.push(answered);
+
   // Payment-channel overlays (bKash / Nagad / Card / COD / wallet)
   steps.push(...paymentOverlaySteps(c));
 
@@ -276,7 +281,23 @@ export function buildRoadmap(c: CaseRecord, now = caseNow(c), clocks = buildDead
     authorityIds: ["DNCRP-FILE", "CRPA-60", "CRPA-45"],
   });
 
-  const headline: Bi =
+  if (stageOf(c) === "closed") {
+    // Steps the buyer never needed are left out, so the path ends where the case ended.
+    const reached = stageOf({ ...c, facts: c.facts.filter((f) => f.key !== "outcome") });
+    const filed = c.filings?.some((f) => f.target === "dncrp");
+    const kept = steps.filter((s) => s.id === "dncrp" ? filed : !(s.id.startsWith("pay-") && reached === "store"));
+    return {
+      routeId: c.channel === "daraz" ? "daraz_wrong_item" : "facebook_wrong_item",
+      headline: closedStep.title,
+      steps: [...kept, closedStep],
+      clocks,
+      deadline: dl,
+    };
+  }
+
+  const headline: Bi = answered && stageOf(c) !== "store"
+    ? { en: "The shop did not fix it. The path goes on from here.", bn: "দোকান সমাধান দেয়নি। পথ এখান থেকে এগোবে।" }
+    :
     c.channel === "daraz"
       ? prior === "platform_return_rejected"
         ? { en: "Your marketplace return was rejected. Here is the next step your evidence supports.", bn: "আপনার মার্কেটপ্লেস রিটার্ন বাতিল হয়েছে। আপনার প্রমাণ অনুযায়ী পরবর্তী ধাপ এখানে।" }

@@ -254,9 +254,26 @@ export async function swapChat(
   );
 }
 
+/** Asks the case chat. Nothing is saved when it fails. */
+export async function askChat(id: string, body: { text: string; fromStore: boolean; lang: Lang }): Promise<CaseView> {
+  return parse(await fetch(`/api/cases/${id}/chat`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }));
+}
+
+/** Allow the chat, answer what it heard, or close the case. */
+export async function actInChat(
+  id: string,
+  body: { allow: true } | { solved: true } | { messageId: string; action: "confirm" | "reject" | "undo" },
+): Promise<CaseView> {
+  return parse(await fetch(`/api/cases/${id}/chat`, {
+    method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }));
+}
+
 export function exportUrl(
   id: string,
-  type: "memo" | "buyer" | "index" | "report",
+  type: "memo" | "buyer" | "index" | "report" | "chat",
   format: "html" | "md" | "pdf",
   opts?: { lang?: Lang; redact?: boolean; download?: boolean }
 ) {

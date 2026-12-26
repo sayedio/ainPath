@@ -27,7 +27,11 @@ export type FactKey =
   | "prior_action"
   | "has_receipt"
   | "chat_context"
-  | "delivery_estimate_in_order";
+  | "delivery_estimate_in_order"
+  // How far the case has come. Only the buyer sets these, by confirming them in the case chat.
+  | "store_reply"
+  | "payment_reply"
+  | "outcome";
 
 export interface Fact {
   key: FactKey;
@@ -228,6 +232,8 @@ export interface ConsentRecord {
   retentionDays: number;
   grantedAt: string;
   withdrawnAt?: string;
+  /** when the buyer allowed the case chat to send this case to Google Gemini. Asked separately */
+  chatGrantedAt?: string;
 }
 
 export interface PipelineRunSnapshot {
@@ -327,6 +333,53 @@ export interface PipelineCache {
   };
 }
 
+/** A fact the case chat heard in the buyer's message. It changes the case only after the buyer confirms it. */
+export interface ChatChange {
+  key: FactKey | "payment_channel";
+  value: string;
+  /** the buyer's exact words it came from */
+  quote: string;
+  /** what was there before, so a wrong tap can be undone */
+  before?: { fact?: Fact; paymentChannel?: PaymentChannel; answered?: string[] };
+}
+
+/** What a confirmed change did to the path. */
+export interface RouteChange {
+  before: Bi;
+  after: Bi;
+  steps: { type: "added" | "removed" | "changed"; title: Bi }[];
+}
+
+export type EvidenceMatch = "yes" | "no" | "partly" | "cannot_tell";
+
+export interface ChatMessage {
+  id: string;
+  /** note: something the buyer did in the chat, such as closing the case */
+  role: "user" | "bot" | "note";
+  at: string;
+  text: string;
+  /** user: the part that the shop, seller or platform wrote */
+  storeText?: string;
+  /** user: the text tried to give the AI orders. They were ignored */
+  injectionFlag?: boolean;
+  model?: string;
+  offTopic?: boolean;
+  meaning?: string;
+  match?: EvidenceMatch;
+  matchWhy?: string;
+  nextStep?: string;
+  /** files of this case to attach, and proof that is still missing */
+  attachIds?: string[];
+  missing?: string[];
+  clockId?: ClockId;
+  /** words the buyer can send. AinPath never sends them */
+  draft?: string;
+  authorityIds?: string[];
+  changes?: ChatChange[];
+  changeStatus?: "proposed" | "confirmed" | "rejected" | "replaced" | "undone";
+  route?: RouteChange;
+}
+
 export interface CaseRecord {
   id: string;
   caseCode?: string;
@@ -349,6 +402,8 @@ export interface CaseRecord {
   filings?: Filing[];
   /** questions the buyer answered or skipped, so they are not asked again */
   answered?: string[];
+  /** the case chat after the letters, oldest first */
+  chat?: ChatMessage[];
   fixture?: string;
   demoModelEligible?: boolean;
   pipelineCache?: PipelineCache;
@@ -363,6 +418,8 @@ export interface CaseView extends Omit<CaseRecord, "pipelineCache" | "demoModelE
   llm: { enabled: boolean; model: string; mode: "live" | "saved" | "rules" };
   /** can this server read pictures and voice with AI, and did the buyer allow it for this case */
   ai: { available: boolean; allowed: boolean };
+  /** the same two questions for the case chat, which uses Google Gemini */
+  chatAi: { available: boolean; allowed: boolean };
   /** the day deadlines are counted from: today, or the fixed day of the samples */
   today: string;
   /** where this deployment keeps case data */

@@ -2,7 +2,7 @@
 import { lawName } from "./law-text";
 import { formatDateDisplay } from "./bn-format";
 import { isCalendarDate } from "./text";
-import type { Authority, Bi, EvidenceKind, Lang } from "./types";
+import type { Authority, Bi, EvidenceKind, EvidenceMatch, Lang } from "./types";
 
 export const FACT_LABEL: Record<string, Bi> = {
   item_ordered: { en: "Item ordered", bn: "অর্ডার করা পণ্য" },
@@ -16,6 +16,10 @@ export const FACT_LABEL: Record<string, Bi> = {
   has_receipt: { en: "Proof of purchase", bn: "কেনার প্রমাণ" },
   chat_context: { en: "What the chat reply answered", bn: "চ্যাটের উত্তরটি কীসের জবাবে" },
   delivery_estimate_in_order: { en: "Delivery estimate in the order", bn: "অর্ডারে ডেলিভারির আনুমানিক সময়" },
+  store_reply: { en: "The shop's latest answer", bn: "দোকানের সর্বশেষ উত্তর" },
+  payment_reply: { en: "Answer from the bank or payment company", bn: "ব্যাংক বা পেমেন্ট কোম্পানির উত্তর" },
+  outcome: { en: "How it ended", bn: "শেষে কী হলো" },
+  payment_channel: { en: "How you paid", bn: "কীভাবে টাকা দিয়েছেন" },
 };
 
 export const VALUE_LABEL: Record<string, Bi> = {
@@ -31,6 +35,22 @@ export const VALUE_LABEL: Record<string, Bi> = {
   no: { en: "No", bn: "নেই" },
   address_confirmation: { en: "A request to confirm the delivery address", bn: "ঠিকানা নিশ্চিত করার প্রশ্ন" },
   substitution_approval: { en: "An offer of a different item", bn: "অন্য পণ্য দেওয়ার প্রস্তাব" },
+  admitted: { en: "They admit the wrong item", bn: "ভুল পণ্য দেওয়ার কথা মেনেছে" },
+  refund: { en: "They offer the money back", bn: "টাকা ফেরত দেবে বলছে" },
+  exchange: { en: "They offer the right item", bn: "সঠিক পণ্য দেবে বলছে" },
+  proof: { en: "They ask for proof", bn: "প্রমাণ চাইছে" },
+  fee: { en: "They ask for more money", bn: "আরও টাকা চাইছে" },
+  wait: { en: "They ask you to wait", bn: "অপেক্ষা করতে বলছে" },
+  agreed: { en: "They say you agreed to it", bn: "বলছে আপনি রাজি ছিলেন" },
+  refuse: { en: "They refused", bn: "মানেনি" },
+  no_reply: { en: "They did not answer", bn: "উত্তর দেয়নি" },
+  solved: { en: "Solved", bn: "সমাধান হয়েছে" },
+  MFS_BKASH: { en: "bKash", bn: "বিকাশ" },
+  MFS_NAGAD: { en: "Nagad", bn: "নগদ অ্যাপ" },
+  MFS_ROCKET: { en: "Rocket", bn: "রকেট" },
+  CARD_DEBIT_CREDIT: { en: "Card", bn: "কার্ড" },
+  CASH_ON_DELIVERY: { en: "Cash on delivery", bn: "ক্যাশ অন ডেলিভারি" },
+  PLATFORM_WALLET: { en: "Wallet or payment gateway", bn: "ওয়ালেট বা পেমেন্ট গেটওয়ে" },
   unclear: { en: "Not clear", bn: "পরিষ্কার নয়" },
 };
 
@@ -50,6 +70,19 @@ export const KIND_LABEL: Record<EvidenceKind, Bi> = {
   rejection: { en: "Rejection message", bn: "বাতিলের বার্তা" },
   delivery: { en: "Delivery record", bn: "ডেলিভারির রেকর্ড" },
   other: { en: "Other", bn: "অন্য" },
+};
+
+/** Case chat: does the reply fit what the buyer has? */
+export const MATCH_LABEL: Record<EvidenceMatch, { en: string; bn: string }> = {
+  yes: { en: "Matches your proof", bn: "আপনার প্রমাণের সঙ্গে মেলে" },
+  no: { en: "Does not match your proof", bn: "আপনার প্রমাণের সঙ্গে মেলে না" },
+  partly: { en: "Matches in part", bn: "কিছুটা মেলে" },
+  cannot_tell: { en: "Your proof does not show it", bn: "আপনার প্রমাণে বোঝা যায় না" },
+};
+
+export const OFF_TOPIC: Bi = {
+  en: "I can only talk about this case. Ask me about the order, the shop's answer, your proof, the last dates, or what to do next.",
+  bn: "আমি শুধু এই কেস নিয়ে কথা বলতে পারি। অর্ডার, দোকানের উত্তর, আপনার প্রমাণ, শেষ তারিখ বা এরপর কী করবেন, তা জিজ্ঞেস করুন।",
 };
 
 /** The readable name of a law or rule, from its code. */
